@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "@firmos/ui/tokens.css";
+@source "../../../packages/ui/src";
+
+/* Toasts follow the design tokens. */
+[data-sonner-toaster] { --normal-bg: #0f172a; --normal-text: #fff; --normal-border: #0f172a; font-family: var(--font-sans); }

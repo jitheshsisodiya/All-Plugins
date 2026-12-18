@@ -1,0 +1,9 @@
+{
+  "tally_host": "localhost",
+  "tally_port": 9000,
+  "app_port": 9100,
+  "default_company": "",
+  "allow_posting": false,
+  "allow_editing": false,
+  "seconds_to_wait_for_tally": 120
+}
