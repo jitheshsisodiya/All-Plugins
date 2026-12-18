@@ -1,18 +1,19 @@
-# Tally gateway (starting from Tally Direct 1.4.0)
+# Tally gateway (starting from Tally Direct)
 
-This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported unchanged on 18 December 2026. It is the base of the Tally Gateway Agent described in [Integrations § 4.3](../../docs/04-integrations.md#43-tallyprime-evaluation-and-recommended-architecture).
+This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported on 18 December 2026 (1.4.0) and now at 1.5.0; see the [CHANGELOG](CHANGELOG.md). It is the base of the Tally Gateway Agent described in [Integrations § 4.3](../../docs/04-integrations.md#43-tallyprime-evaluation-and-recommended-architecture).
 
 ## What it is today
 
-A zero-dependency Node.js program that runs on the PC where TallyPrime is open. It serves a page and a JSON API on `http://localhost:9100` and talks to Tally's XML server on port 9000. It reads trial balances, ledgers, vouchers, outstandings and reports, and exports to Excel. It can also post and edit vouchers and ledgers: every write goes prepare → preview → post, and posting and editing are off until someone turns them on.
+A zero-dependency Node.js program that runs on the PC where TallyPrime is open. It serves a page and a JSON API on `http://localhost:9100`. The page opens only through a one-time link shown in its console window; other programs use the API key and talks to Tally's XML server on port 9000. It reads trial balances, ledgers, vouchers, outstandings and reports, and exports to Excel. It can also post and edit vouchers and ledgers: every write goes prepare → preview → post, and posting and editing are off until someone turns them on.
 
 How to use it on a Tally PC is in [README.txt](README.txt), which is the original user guide. On Windows, `Start Tally Direct.bat` starts it.
 
 | Part | Status |
 |---|---|
-| Local mode (this page and API on the Tally PC) | Works as Tally Direct 1.4.0. Not re-tested against TallyPrime after the import: there is no TallyPrime in this repository's build environment. |
+| Local mode (this page and API on the Tally PC) | Works. Sign-in tested in a browser against the real server; Tally access not re-tested against TallyPrime, which is not available in this repository's build environment. |
 | Uplink to the platform (enrolment, outbound connection, jobs) | **Not built** |
-| Fixes 2–8 from the review in § 4.3 | **Not started** |
+| Fix 2 (API key in the page) and fix 3 (settings check) | **Done** in 1.5.0 |
+| Fixes 4–8 from the review in § 4.3 | **Not started** |
 
 ## Layout
 
@@ -33,7 +34,7 @@ test/               automated tests (node:test, no Tally needed)
 npm test -w @firmos/tally-gateway
 ```
 
-They cover XML escaping and parsing, amounts to paise (Dr/Cr, `(-)`, commas, currency conversions), dates and the financial year, request checking, and how a write is judged against a stand-in for Tally: posted only when exactly one record changed, rejected with Tally's reason, or **unclear** when the reply cannot confirm it or the connection dropped after sending. Recorded replies from real TallyPrime releases are still to be added.
+They cover the page sign-in (run against the real server), XML escaping and parsing, amounts to paise (Dr/Cr, `(-)`, commas, currency conversions), dates and the financial year, request checking, and how a write is judged against a stand-in for Tally: posted only when exactly one record changed, rejected with Tally's reason, or **unclear** when the reply cannot confirm it or the connection dropped after sending. Recorded replies from real TallyPrime releases are still to be added.
 
 ## Keep out of git
 

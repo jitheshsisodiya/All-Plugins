@@ -73,8 +73,8 @@ body.wide nav{display:none}body.wide main{grid-template-columns:minmax(0,1fr)}
 <div id="pop" hidden></div><div id="toast" role="status" hidden></div><datalist id="lLed"></datalist><datalist id="lCC"></datalist></section></main>
 <script nonce="__NONCE__">
 "use strict";
-const KEY="__KEY__",$=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
-async function api(call,args={}){let r;try{r=await fetch("/api/"+call,{method:"POST",headers:{"Content-Type":"application/json","X-Api-Key":KEY},body:JSON.stringify(args)})}catch{const e=Error("Tally Direct is not answering. Check that its window is still open.");e.lost=true;throw e}const d=await r.json();if(!r.ok)throw Error(d.error);return d}
+const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+async function api(call,args={}){let r;try{r=await fetch("/api/"+call,{method:"POST",headers:{"Content-Type":"application/json","X-Tally-Direct":"page"},body:JSON.stringify(args)})}catch{const e=Error("Tally Direct is not answering. Check that its window is still open.");e.lost=true;throw e}const d=await r.json();if(!r.ok)throw Error(d.error);return d}
 const say=(box,text,kind="")=>{const n=el("div",text,"note "+kind);box.append(n);return n},clear=b=>b.replaceChildren();
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,show=s=>/^\d{4}-\d\d-\d\d$/.test(s)?s.split("-").reverse().join("-"):s;
 const inr=n=>n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -109,7 +109,7 @@ function table(box,rows,drill){const hide=new Set(["id"]),keys=[...new Set(rows.
 $("find").oninput=()=>$("out").refill?.($("find").value.trim().toLowerCase());$("run").onclick=run;for(const i of["p","name","dbLed","dbGrp"])$(i).onkeydown=e=>{if(e.key==="Enter")run()};$("level").onchange=$("det").onchange=run;
 $("xl").onclick=async()=>{const b=$("xl");b.disabled=true;try{const d=await api("export_to_excel",last);say($("msg"),d.saved?`Saved ${d.rows.toLocaleString("en-IN")} rows to ${d.file}`:d.note,"ok")}catch(e){say($("msg"),e.message,"bad")}finally{b.disabled=false}};
 let info={settings:{}};const states=()=>{$("state").title=`Tally at ${info.tally}`;$("state").textContent=`Connected. Posting is ${info.posting?"on":"off"}, editing is ${info.editing?"on":"off"}.`};
-const getInfo=async()=>{const r=await fetch("/api/info",{headers:{"X-Api-Key":KEY}});info=await r.json()};
+const getInfo=async()=>{const r=await fetch("/api/info",{headers:{"X-Tally-Direct":"page"}}),d=await r.json();if(!r.ok)throw Error(d.error);info=d};
 const repick=()=>{const i=cur&&navItems.find(n=>n.item===cur);if(i&&["edit","import"].includes(cur.view))pick(i.item,i.btn)};
 async function change(c){await api("settings",c);await getInfo();states();repick()}
 $("offB").onclick=async()=>{const ed=cur.view==="edit";if(!confirm(`Let Tally Direct ${ed?"edit existing entries and post new ones":"post new vouchers"}? Each change still asks you first. Take a Tally backup before using it on real books.`))return;try{await change(ed?{allow_posting:true,allow_editing:true}:{allow_posting:true})}catch(e){clear($("offM"));say($("offM"),e.message,"bad")}};

@@ -1,11 +1,14 @@
-TALLY DIRECT 1.4.0
+TALLY DIRECT 1.5.0
 A page and an API on your own PC that talk straight to Tally. No AI and no internet.
 
 START
 1. Extract the whole folder first; do not run it from inside the zip.
 2. Open TallyPrime and your company (Client/Server configuration: Both, port 9000).
-3. Double-click "Start Tally Direct.bat". The page opens at http://localhost:9100
+3. Double-click "Start Tally Direct.bat". The page opens by itself.
 4. Keep the black window open while you use it.
+5. To open the page again (another browser, after closing it, or after a restart),
+   press Enter in the black window. Each link it opens or shows works once, so other
+   people signed in to the same computer cannot open your page.
 Excel files are saved in Downloads\Tally Reports.
 
 POSTING AND EDITING ARE OFF UNTIL YOU TURN THEM ON
@@ -34,13 +37,15 @@ and in the ledger's master.
 
 UPDATING FROM AN OLDER VERSION
 Close the black window, extract this version to a new folder and start it. Turn on posting
-and editing again in Settings. Copy your old api-key.txt across only if Excel or another
+and editing again in Settings. From 1.5.0 the page no longer opens by typing
+http://localhost:9100: use the link from the black window (press Enter there). Copy your old api-key.txt across only if Excel or another
 program uses the API.
 
 USING THE API FROM OTHER PROGRAMS
 Address:  http://localhost:9100/api/<call>
 Header:   X-Api-Key: the text in api-key.txt (made on first start; keep it private)
 Reading calls accept GET or POST; the rest need POST with JSON.
+Settings can be changed only from the page, not with the key.
 List of calls and their fields:  GET /api/info
 
   check_connection   list_reports       get_report         trial_balance
