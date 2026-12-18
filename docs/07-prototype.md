@@ -27,6 +27,15 @@ Opens on http://localhost:5173. Other commands:
 | `npm run build` | Production build into `apps/web/dist` (static files, relative paths) |
 | `npm run preview` | Serves the build locally |
 
+### On GitHub Pages
+
+`.github/workflows/prototype.yml` type-checks, tests and builds on every push and pull request. On `main` it also publishes the build to https://jitheshsisodiya.github.io/All-Plugins/. That needs two things in the repository on GitHub:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions** (it is currently set to deploy from a branch, which is why the address shows the README).
+2. This work merged into `main`.
+
+The repository is public, so the published prototype can be opened by anyone with the address. It contains only fictitious data.
+
 ## 7.2 Repository layout
 
 ```
