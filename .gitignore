@@ -6,3 +6,6 @@ coverage/
 .env.*
 !.env.example
 *.log
+
+# Tally gateway: made on first start, holds the local API key
+agents/tally-gateway/api-key.txt

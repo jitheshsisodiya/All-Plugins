@@ -1,0 +1,61 @@
+TALLY DIRECT 1.4.0
+A page and an API on your own PC that talk straight to Tally. No AI and no internet.
+
+START
+1. Extract the whole folder first; do not run it from inside the zip.
+2. Open TallyPrime and your company (Client/Server configuration: Both, port 9000).
+3. Double-click "Start Tally Direct.bat". The page opens at http://localhost:9100
+4. Keep the black window open while you use it.
+Excel files are saved in Downloads\Tally Reports.
+
+POSTING AND EDITING ARE OFF UNTIL YOU TURN THEM ON
+Press Settings at the top right of the page, or open "Edit entries" or "Import vouchers"
+and press the Turn on button. It works at once and is remembered. Try it on a dummy
+company first and take a Tally backup. Import posts accounting lines only: no stock items,
+cost centres, or GST/TDS detail fields.
+
+EDITING ENTRIES ALREADY PASSED
+- Choose a group (with its sub-groups), a ledger or a voucher type and press Load vouchers.
+  Small companies load by themselves. Large ones load in parts, and you can press Stop.
+- Entries split over several cost centres: Fill many rows, Cost centre, Move from one
+  centre to another.
+- Click a cell in a shaded column and type. Enter goes down, Tab goes across, Esc cancels.
+- After typing, choose who else should get the same value: ticked, same party, rows below,
+  only blank ones, or all shown.
+- The arrow on each heading filters that column. Click the heading itself to sort.
+- "Fill many rows" sets, copies, adds to, finds and replaces, or moves dates.
+- Paste a block copied from Excel straight onto a cell, or use "Use Excel".
+- Nothing reaches Tally until you press Review changes and then Change. One voucher is
+  changed first so you can check it in Tally, then the rest.
+- "Past edits" can undo an earlier edit in Tally.
+Backups for this are kept in your user folder, "Tally Connector Backups". Keep them private.
+Take a Tally backup first as well. Cost centres must be switched on in the company (F11)
+and in the ledger's master.
+
+UPDATING FROM AN OLDER VERSION
+Close the black window, extract this version to a new folder and start it. Turn on posting
+and editing again in Settings. Copy your old api-key.txt across only if Excel or another
+program uses the API.
+
+USING THE API FROM OTHER PROGRAMS
+Address:  http://localhost:9100/api/<call>
+Header:   X-Api-Key: the text in api-key.txt (made on first start; keep it private)
+Reading calls accept GET or POST; the rest need POST with JSON.
+List of calls and their fields:  GET /api/info
+
+  check_connection   list_reports       get_report         trial_balance
+  ledger_statement   outstandings       list_vouchers      list_masters
+  export_to_excel    prepare_vouchers   prepare_ledgers    post
+  list_for_edit      prepare_bulk_edit  apply_bulk_edit    prepare_undo
+  list_edits         voucher_counts
+
+PowerShell example:
+  $k = Get-Content api-key.txt
+  Invoke-RestMethod "http://localhost:9100/api/trial_balance?company=YOUR COMPANY&from_date=2026-04-01&to_date=2026-12-31" -Headers @{"X-Api-Key"=$k}
+
+Excel Power Query example (Data > Get Data > From Web > Advanced, or a blank query):
+  Json.Document(Web.Contents("http://localhost:9100/api/trial_balance",
+    [Query=[company="YOUR COMPANY", from_date="2026-04-01", limit="100000"],
+     Headers=[#"X-Api-Key"="PASTE KEY HERE"]]))
+
+It answers only on this PC. Other PCs and other web sites cannot use it.
