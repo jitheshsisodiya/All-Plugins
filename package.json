@@ -5,7 +5,8 @@
   "description": "CA Firm OS monorepo",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "agents/*"
   ],
   "scripts": {
     "dev": "npm run dev -w @firmos/web",

@@ -21,6 +21,10 @@ A single digital operating system for a Chartered Accountancy firm: management, 
 
 Needs Node.js 20 or later. Run `npm install`, then `npm run dev`. Tests: `npm test`. Details in [docs/07-prototype.md](docs/07-prototype.md).
 
+### Tally gateway
+
+[`agents/tally-gateway/`](agents/tally-gateway/README.md) holds the firm's Tally Direct connector (1.4.0), the base of the future Tally gateway. Its local mode works as before; the connection to the platform is not built yet.
+
 ### Ground rules carried through every phase
 
 - Automation and AI prepare drafts. Audit reports, certificates, tax filings and other regulated deliverables are released only by an authorised person.
