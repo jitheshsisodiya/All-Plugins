@@ -18,7 +18,7 @@ export function LeadSchedule({ locked }: { locked: boolean }) {
     <Card>
       <div className="flex items-start gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-600">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Sample figures for 1 April to 30 November. In production the trial balance is imported from Tally through the office gateway, with a completeness check before it is used here.
+        Sample figures for 1 April to 30 November. In production the trial balance comes from a TallyPrime export uploaded on the client's Tally data tab, with a completeness check before it is used here.
       </div>
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-[13px]" aria-label="Lead schedule">

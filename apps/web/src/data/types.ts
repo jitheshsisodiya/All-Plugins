@@ -84,7 +84,13 @@ export interface Activity { id: string; at: string; who: string; text: string; c
 
 export type ConnectorStatus = "Not built" | "In development" | "Sandbox-tested" | "Live";
 export interface Connector { id: string; name: string; category: string; method: string; location: "Cloud" | "Local agent" | "File"; access: "Read" | "Read + write"; status: ConnectorStatus; release: string; note: string }
-export interface GatewayDevice { id: string; name: string; site: string; companies: string[]; mode: "Read only" | "Read + approved writes"; lastSeen: string; online: boolean }
+/** A trial balance imported from a TallyPrime export. Amounts are whole paise, debit positive. */
+export interface TallyImport {
+  id: string; clientId: string; asAt: string; fileName: string; sha256: string; importedBy: string; importedAt: string;
+  rows: { name: string; closing: number }[]; unreadable: string[]; debit: number; credit: number; difference: number;
+  /** Set when the importer saw a difference or unreadable rows and chose to import anyway. */
+  acknowledged?: string;
+}
 
 export interface Invoice { id: string; number: string; clientId: string; date: string; due: string; amount: number; paid: number }
 export interface DocItem { id: string; name: string; folder: string; size: string; by: string; at: string; version: number }

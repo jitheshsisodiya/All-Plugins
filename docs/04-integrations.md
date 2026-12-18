@@ -2,7 +2,7 @@
 
 > Part of the CA Firm OS blueprint. Index: [README](../README.md)
 
-> **Status rule.** No integration below is operational in this platform yet. Each connector moves through **Not built → In development → Sandbox-tested → Live**, and can be marked Live only after its acceptance tests pass against a real or sandbox account. The one existing asset is your **Tally Direct** connector (§ 4.3), which works locally today, outside this platform.
+> **Status rule.** No integration below is operational in this platform yet. Each connector moves through **Not built → In development → Sandbox-tested → Live**, and can be marked Live only after its acceptance tests pass against a real or sandbox account. Tally data comes from uploaded TallyPrime exports, with nothing installed (§ 4.3); the prototype reads a trial balance export, not yet checked against a real one. Your **Tally Direct** connector still works locally, outside this platform.
 
 ## 4.1 Integration Hub design
 
@@ -34,12 +34,12 @@ R = read, W = write. "Local" means a component on the firm's or client's premise
 
 | System | Official API? | Method | Connector | Sync | R/W | Security and licensing notes | Phase |
 |---|---|---|---|---|---|---|---|
-| **TallyPrime** | Yes, locally: Tally's built-in HTTP server speaks XML with TDL; ODBC also available. No cloud API. | XML over HTTP to `localhost:9000`, via a local gateway agent | **Local** agent, outbound-only to the cloud | Scheduled and on-demand pulls; incremental by Tally's alteration IDs; nightly tie-out | R + W (W only through approved jobs) | Tally's port has **no authentication and no encryption**: never expose it beyond the machine or LAN. Needs a licensed TallyPrime with the company open. Educational mode limits dates. | R2 |
+| **TallyPrime** | Yes, locally: Tally's built-in HTTP server speaks XML with TDL; ODBC also available. No cloud API. | Reports exported from TallyPrime (Trial Balance XML first) and uploaded in the website; no software installed (decided 18 Dec 2026, see § 4.3) | File | On demand, when a person uploads an export | R | Tally's port has **no authentication and no encryption**: never expose it beyond the machine or LAN. Needs a licensed TallyPrime with the company open. Educational mode limits dates. | R2 |
 | **Zoho Books** | Yes: REST API v3 | REST + OAuth 2.0 (India data centre: `accounts.zoho.in`, `zohoapis.in`); webhooks through workflow rules | Cloud | Scheduled incremental pulls; webhooks for near-real-time events | R + W | Per-organisation authorisation; scoped OAuth; per-minute and daily call limits that depend on the Zoho plan (check current limits) | R3 |
 | **Zoho Analytics** | Yes: REST API v2 | REST + OAuth 2.0; bulk import/export | Cloud | Push normalised MIS datasets after each import; pull for reporting | R + W | Plan-based row and API limits. Zoho Analytics also has its own native Zoho Books connector. | R3 |
 | **SAP S/4HANA Cloud** | Yes: released OData APIs (SAP Business Accelerator Hub) | OData over HTTPS; communication arrangement with a read-only communication user (OAuth or certificate) | Cloud (client-authorised) | Scheduled pulls of G/L balances and line items | R (W not needed for audit) | Configured by the **client's** SAP team. Third-party access can have SAP licensing implications (digital/indirect access): the client must confirm. | R5 |
-| **SAP ECC / S/4HANA on-premise** | Yes, but inside the client network: OData via SAP Gateway, RFC/BAPI | File extracts first; API only through the client's own secure channel | File upload, or the local agent at the client site | Per engagement (audit) or monthly (MIS) | R | The firm will rarely get network access. Standard extract templates with completeness checks are the realistic primary path. Same licensing caveat. | R4 (file), R5+ (API) |
-| **SAP Business One** | Yes: Service Layer (REST/OData), DI API (Windows COM) | Service Layer REST over HTTPS | Local agent or cloud, depending on the client's hosting | Scheduled | R + W | Service Layer user licensing per SAP B1 terms | R5 |
+| **SAP ECC / S/4HANA on-premise** | Yes, but inside the client network: OData via SAP Gateway, RFC/BAPI | File extracts first; API only through the client's own secure channel | File upload | Per engagement (audit) or monthly (MIS) | R | The firm will rarely get network access. Standard extract templates with completeness checks are the realistic primary path. Same licensing caveat. | R4 (file), R5+ (API) |
+| **SAP Business One** | Yes: Service Layer (REST/OData), DI API (Windows COM) | Service Layer REST over HTTPS | Cloud, where the client's Service Layer is reachable over HTTPS; otherwise file extracts | Scheduled | R + W | Service Layer user licensing per SAP B1 terms | R5 |
 | **MS Dynamics 365 Business Central** | Yes: API v2.0 (REST/OData) | REST + OAuth 2.0 (Entra app registered in BC) | Cloud | Scheduled incremental (`lastModifiedDateTime`) | R + W | Client registers the app and grants permission sets | R5 |
 | **MS Dynamics 365 Finance & Operations** | Yes: OData data entities, Data Management Framework | OData / DMF packages + OAuth | Cloud | Batch exports | R (+ W) | Heavy; client IT involvement needed | R5+ |
 | **Microsoft 365 (Outlook, SharePoint, OneDrive, Excel, Teams)** | Yes: Microsoft Graph | REST + OAuth (Entra app); change notifications (webhooks) | Cloud | Event-driven (webhooks) plus delta queries | R + W | Least privilege: `Sites.Selected` for SharePoint; mail restricted to named mailboxes. Covered by existing M365 licences. | R3 |
@@ -51,7 +51,7 @@ R = read, W = write. "Local" means a component on the firm's or client's premise
 | **MCA (ROC)** | No public filing API for third parties | Track SRNs and attach filed forms | Manual + file | Per filing | – | – | R2 tracking |
 | **UDIN (ICAI)** | No public API known | Record UDIN with format validation and reminders | Manual | Per attest document | – | Generation stays on the ICAI portal | R3 (with audit) |
 | **Banks** | Account Aggregator framework exists, but the data receiver (FIU) must be a regulated entity. Corporate API banking is per bank and per client. | Statement upload (PDF / Excel / CSV / MT940) + extraction; client-authorised bank APIs where available | File, cloud | Monthly / on demand | R | A CA firm generally cannot be an FIU in its own right. Password-protected PDFs handled in memory only. | R3 |
-| **E-signature** | Yes: Aadhaar eSign through CCA-licensed providers; DocuSign / Adobe Acrobat Sign / Zoho Sign APIs; DSC tokens via local signing | REST + webhooks; DSC via local PKCS#11 component | Cloud; local for DSC | Event-driven | W | Per-signature fees; DSC private keys never leave the token, so DSC signing must be local (the gateway agent can host it) | R5 |
+| **E-signature** | Yes: Aadhaar eSign through CCA-licensed providers; DocuSign / Adobe Acrobat Sign / Zoho Sign APIs; DSC tokens via local signing | REST + webhooks; DSC via local PKCS#11 component | Cloud; local for DSC | Event-driven | W | Per-signature fees; DSC private keys never leave the token, so signing with a USB-token DSC needs software on the signer's computer. Under the no-install decision (§ 4.3) only cloud signing is planned. | R5 |
 | **Cloud storage (Google Drive, Dropbox)** | Yes | REST + OAuth, client-initiated, read-only | Cloud | On demand | R | Only for clients who prefer to share that way | R5+ |
 
 ---
@@ -65,10 +65,30 @@ R = read, W = write. "Local" means a component on the firm's or client's premise
 | **XML over HTTP (Tally's built-in server)** | Tally listens on a port (default 9000) when set to act as Server or Both. Requests are XML envelopes; TDL collections give fine-grained reads; XML import posts masters and vouchers. | **Recommended.** Full read and write, and it is what Tally Direct already uses well. |
 | ODBC | Tally acts as an ODBC server; read-only SQL-like access | Useful for Excel or Power BI on the same machine. Read-only and less controllable. Not the primary path. |
 | TDL add-on inside Tally | Custom TDL that pushes data out | Powerful but harder to deploy and support on client machines. Keep for later, special cases. |
-| Manual exports (Excel / XML) | User exports reports from Tally | The fallback for clients who will not install anything. Supported through file upload with templates. |
+| Manual exports (Excel / XML) | User exports reports from Tally | **Chosen** (decided 18 Dec 2026). Nothing is installed; a person exports the report and uploads it. |
 | Exposing port 9000 to the internet or VPN | – | **Never.** No authentication, no encryption, full write access to the books. |
 
-### Recommended: Tally Gateway Agent (evolved from Tally Direct)
+### Decided: upload TallyPrime exports, install nothing
+
+**Decided 18 December 2026.** The firm will not install anything on staff or client computers; Tally data reaches the platform as reports exported from TallyPrime and uploaded in the website. A website cannot reach a TallyPrime on someone's desktop without a program installed next to it, so the gateway agent below is set aside and kept only as a record of the option considered.
+
+How the upload works:
+
+| Step | What happens |
+|---|---|
+| Export | In TallyPrime: Display More Reports, Trial Balance, set the period, Alt+E (Export), format **XML (Data Interchange)**. |
+| Upload | On the client's **Tally data** tab, by someone with access to that client. Files up to 20 MB. |
+| Read | The file is decoded (TallyPrime writes UTF-16LE) and each row's closing balance is read in whole paise, debit positive. The rules are the ones Tally Direct already uses against the same report. |
+| Checks before import | Not a Tally XML file, a Tally error or a different report: refused with a plain reason. Debits ≠ credits or unreadable rows: shown, and the person must acknowledge them; the acknowledgement is kept with the import. The same file (SHA-256 fingerprint) cannot be imported twice for a client. The export does not record its period, so the "as at" date is entered and cannot be in the future. |
+| Record | Who uploaded, when, the file name and fingerprint, and every row as read. The import goes to the activity log; ledger names are not sent to AI. |
+
+In production the file is checked again on the server (the browser's reading is a preview, not the authority), stored in the client's document folder under the retention policy, and the import is then mapped to the lead schedule. Day Book and ledger-voucher XML, and Excel exports, follow the trial balance. Writing back to Tally is not possible without an install; if needed later, the platform can prepare a Tally XML import file for a person to import in TallyPrime.
+
+**Not yet verified:** the parser follows the XML layout Tally Direct reads from TallyPrime's Trial Balance report. It has to be checked against real exports from the TallyPrime releases the firm and its clients use before it is relied on.
+
+### Considered and set aside: Tally Gateway Agent (evolved from Tally Direct)
+
+*Set aside on 18 December 2026 by the no-install decision above; kept as a record.*
 
 ```mermaid
 sequenceDiagram
@@ -119,7 +139,7 @@ I read the whole package you uploaded (server, transport, tools, edits, reports,
 7. **No third-party npm dependencies**, so almost no supply-chain risk.
 8. **Tool definitions with JSON schemas and read-only/destructive hints.** These map one-to-one onto gateway job types.
 
-**What to change before it becomes the platform's gateway:**
+**What would have to change before it could become the platform's gateway:**
 
 | # | Finding | Why it matters | Recommendation |
 |---|---|---|---|
@@ -133,7 +153,7 @@ I read the whole package you uploaded (server, transport, tools, edits, reports,
 | 8 | Needs Node.js installed separately and runs in a console window that closes on log-off | Fragile on client machines | Ship a signed installer that bundles the runtime, run as a Windows service, add a signed auto-update channel |
 | 9 | No automated tests in the package | Tally output differs between releases; regressions in money parsing would be serious | Unit tests for `rawPaise`, date parsing and XML escaping, plus recorded Tally XML fixtures per Tally release, run in CI |
 
-**Recommended evolution:** keep `core/tally.js`, `core/tools.js`, `core/edits.js` and `core/reports.js` as the engine. Add an `uplink` module (enrolment, WebSocket, job dispatch mapped onto the existing tool names, chunked results), apply fixes 2–9, and keep the local page as an optional "local mode" for the firm's own bookkeeping desks. It now lives in this repository under [`agents/tally-gateway/`](../agents/tally-gateway/README.md): imported on 18 December 2026 with automated tests (part of fix 9). Fixes 2 and 3 are done in Tally Direct 1.5.0: the page no longer carries the key and opens through a one-time link, and settings change only from a signed-in page. Fix 4 is done in 1.6.0: Tally Direct talks only to Tally on the same computer unless an administrator approves one other computer in `settings.json`. Fix 5 is done in 1.7.0: edit backups are encrypted, with the key protected by Windows DPAPI for the user (needs a test on a Windows PC; no retention period yet). Fix 6 is done in 1.8.0: `api-key.txt` is limited to the Windows account running Tally Direct at every start (needs a test on a Windows PC). Fixes 7–8 and the uplink are not built yet.
+**Recommended evolution:** keep `core/tally.js`, `core/tools.js`, `core/edits.js` and `core/reports.js` as the engine. Add an `uplink` module (enrolment, WebSocket, job dispatch mapped onto the existing tool names, chunked results), apply fixes 2–9, and keep the local page as an optional "local mode" for the firm's own bookkeeping desks. It now lives in this repository under [`agents/tally-gateway/`](../agents/tally-gateway/README.md): imported on 18 December 2026 with automated tests (part of fix 9). Fixes 2 and 3 are done in Tally Direct 1.5.0: the page no longer carries the key and opens through a one-time link, and settings change only from a signed-in page. Fix 4 is done in 1.6.0: Tally Direct talks only to Tally on the same computer unless an administrator approves one other computer in `settings.json`. Fix 5 is done in 1.7.0: edit backups are encrypted, with the key protected by Windows DPAPI for the user (needs a test on a Windows PC; no retention period yet). Fix 6 is done in 1.8.0: `api-key.txt` is limited to the Windows account running Tally Direct at every start (needs a test on a Windows PC). Fixes 7–8 and the uplink are not built, and are on hold since the no-install decision of 18 December 2026: Tally Direct stays a standalone tool the firm can run on its own Tally computers, and is not the platform's connector.
 
 ---
 
@@ -161,7 +181,7 @@ Audit and MIS need **read-only** financial data from SAP. The client's IT team c
 |---|---|---|---|
 | **1. Standard extract files** (default) | Any SAP version; most audit clients | The client runs agreed standard reports or table extracts (trial balance, G/L line items, open items, asset register) and uploads them to the portal. The platform provides an **extract specification** per SAP version and a mapping profile per client. | Record counts, debit/credit totals, TB-to-GL roll-forward, period coverage check |
 | **2. Cloud API** | S/4HANA Cloud clients willing to set up access | Released OData APIs; the client creates a communication arrangement with a read-only communication user | Same checks, run automatically on every pull |
-| **3. On-premise API** | Clients with a strong IT team and a long-term relationship | OData via SAP Gateway or RFC, reached only through a component inside the client's network (the gateway agent pattern), never by opening their network | Same |
+| **3. On-premise API** | Clients with a strong IT team and a long-term relationship | OData via SAP Gateway or RFC, reached only through the client's own secure channel, never by opening their network and never by installing a firm component on their machines | Same |
 | **B1** | SAP Business One clients | Service Layer REST | Same |
 
 **Licensing:** reading SAP data through a third-party system can have licensing consequences for the client under SAP's indirect/digital access terms. The client's SAP licensing owner must confirm before Tier 2 or 3 is used. Tier 1 (the client exports their own reports) avoids the question.
@@ -188,7 +208,7 @@ Audit and MIS need **read-only** financial data from SAP. The client's IT team c
 | Release | Integrations |
 |---|---|
 | R1 | Entra ID sign-in, email sending |
-| R2 | Tally gateway agent (read), file imports (TB, GSTR-2B, bank statements), compliance tracking for GST, TDS, ITR, MCA |
+| R2 | TallyPrime export upload (trial balance first), other file imports (GSTR-2B, bank statements), compliance tracking for GST, TDS, ITR, MCA |
 | R3 | Zoho Books (read), Zoho Analytics (push), Microsoft Graph (mail filing, calendar), bank statement extraction, UDIN records |
-| R4 | Tally gateway writes (approved jobs), SAP Tier 1 extract templates |
-| R5 | GSP partner, WhatsApp, e-signature and local DSC signing, SAP Tier 2 / Business One, Business Central |
+| R4 | More TallyPrime exports (Day Book, ledger vouchers, Excel), SAP Tier 1 extract templates |
+| R5 | GSP partner, WhatsApp, cloud e-signature, SAP Tier 2 / Business One, Business Central |

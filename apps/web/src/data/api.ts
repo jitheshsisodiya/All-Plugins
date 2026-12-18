@@ -3,13 +3,14 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { getPrefs } from "../app/prefs";
 import * as S from "./sample";
-import type { Activity, Approval, Client, Engagement, GstReturn, ReviewNote, Task, WorkingPaper } from "./types";
+import { importRuleError } from "../lib/tallyImport";
+import type { Activity, Approval, Client, Engagement, GstReturn, ReviewNote, TallyImport, Task, WorkingPaper } from "./types";
 
 const clone = <T,>(v: T): T => structuredClone(v);
 const db = {
   clients: clone(S.clients), engagements: clone(S.engagements), tasks: clone(S.tasks), workingPapers: clone(S.workingPapers),
   reviewNotes: clone(S.reviewNotes), gstReturns: clone(S.gstReturns), approvals: clone(S.approvals), notifications: clone(S.notifications),
-  activity: clone(S.activity), leadLines: clone(S.leadLines), devices: clone(S.gatewayDevices), invoices: clone(S.invoices), documents: clone(S.documents), timesheet: [] as { id: string; hours: number; clientId: string; note: string; date: string }[],
+  activity: clone(S.activity), leadLines: clone(S.leadLines), tallyImports: [] as TallyImport[], invoices: clone(S.invoices), documents: clone(S.documents), timesheet: [] as { id: string; hours: number; clientId: string; note: string; date: string }[],
 };
 
 let seq = 1000;
@@ -45,7 +46,8 @@ export const useDocuments = () => useQuery({ queryKey: ["documents"], queryFn: (
 export const usePeople = () => useQuery({ queryKey: ["people"], queryFn: () => call(() => S.people), staleTime: Infinity });
 export const useLeadLines = () => useQuery({ queryKey: ["lead"], queryFn: () => call(() => db.leadLines) });
 export const useDashboard = () => useQuery({ queryKey: ["dashboard"], queryFn: () => call(() => ({ months: S.months, revenueByDept: S.revenueByDept, billedVsCollected: S.billedVsCollected, utilisation: S.utilisation, ageing: S.ageing })) });
-export const useConnectors = () => useQuery({ queryKey: ["connectors"], queryFn: () => call(() => ({ connectors: S.connectors, devices: db.devices })) });
+export const useConnectors = () => useQuery({ queryKey: ["connectors"], queryFn: () => call(() => S.connectors) });
+export const useTallyImports = (clientId: string) => useQuery({ queryKey: ["tally", clientId], queryFn: () => call(() => db.tallyImports.filter((t) => t.clientId === clientId)) });
 export const useTimesheet = () => useQuery({ queryKey: ["timesheet"], queryFn: () => call(() => db.timesheet) });
 
 /* ---------- mutations ---------- */
@@ -126,9 +128,13 @@ export const useMapLeadLine = () => useAct((a: { id: string; schedule: string; b
   l.schedule = a.schedule; l.mapped = true;
   log({ who: a.by, text: `mapped "${l.head}" to ${a.schedule}`, clientId: "sharma-textiles-pvt-ltd", engagementId: "e-stx-sa" });
 }, [["lead"], ["activity"]]);
-export const useRevokeDevice = () => useAct((a: { id: string; by: string }) => {
-  const d = db.devices.find((x) => x.id === a.id);
-  db.devices = db.devices.filter((x) => x.id !== a.id);
-  if (d) log({ who: a.by, text: `revoked gateway device ${d.name}` });
-}, [["connectors"], ["activity"]]);
+/** The import rules are checked here, not only in the dialog. */
+export const useAddTallyImport = () => useAct((a: Omit<TallyImport, "id" | "importedAt">) => {
+  const broken = importRuleError(a, db.tallyImports.filter((t) => t.clientId === a.clientId), S.TODAY);
+  if (broken) throw new Error(broken);
+  const t: TallyImport = { ...a, id: id("tb"), importedAt: now() };
+  db.tallyImports.unshift(t);
+  log({ who: a.importedBy, text: `imported a Tally trial balance as at ${a.asAt} (${a.rows.length} rows${a.difference ? ", debits and credits differ" : ""})`, clientId: a.clientId });
+  return t;
+}, [["tally"], ["activity"]]);
 export const useMarkAllRead = () => useAct((_: void) => { db.notifications.forEach((n) => { n.read = true; }); }, [["notifications"]]);

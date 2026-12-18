@@ -1,6 +1,8 @@
-# Tally gateway (starting from Tally Direct)
+# Tally Direct
 
-This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported on 18 December 2026 (1.4.0) and now at 1.8.0; see the [CHANGELOG](CHANGELOG.md). It is the base of the Tally Gateway Agent described in [Integrations § 4.3](../../docs/04-integrations.md#43-tallyprime-evaluation-and-recommended-architecture).
+This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported on 18 December 2026 (1.4.0) and now at 1.8.0; see the [CHANGELOG](CHANGELOG.md).
+
+**Not the platform's connector.** On 18 December 2026 the firm decided that nothing is installed on staff or client computers, so the platform gets Tally data from uploaded TallyPrime exports ([Integrations § 4.3](../../docs/04-integrations.md#decided-upload-tallyprime-exports-install-nothing)). The Tally Gateway Agent that was to grow from this folder is set aside. Tally Direct stays a standalone tool the firm can run on its own Tally computers if it chooses to; the platform's export reader reuses its parsing rules. The folder keeps its name so existing links still work.
 
 ## What it is today
 
@@ -11,12 +13,12 @@ How to use it on a Tally PC is in [README.txt](README.txt), which is the origina
 | Part | Status |
 |---|---|
 | Local mode (this page and API on the Tally PC) | Works. Sign-in tested in a browser against the real server; Tally access not re-tested against TallyPrime, which is not available in this repository's build environment. |
-| Uplink to the platform (enrolment, outbound connection, jobs) | **Not built** |
+| Uplink to the platform (enrolment, outbound connection, jobs) | **Set aside** (no-install decision) |
 | Fix 2 (API key in the page) and fix 3 (settings check) | **Done** in 1.5.0 |
 | Fix 4 (Tally only on this computer unless approved in `settings.json`) | **Done** in 1.6.0 |
 | Fix 5 (edit backups encrypted; key protected by Windows for the user) | **Done** in 1.7.0. Windows key protection checked only up to the Windows-only step; it needs a test on a Windows PC. No retention period yet. |
 | Fix 6 (`api-key.txt` readable only by the account running Tally Direct) | **Done** in 1.8.0. The Windows script is checked for syntax only; it needs a test on a Windows PC. |
-| Fixes 7–8 from the review in § 4.3 | **Not started** |
+| Fixes 7–8 from the review in § 4.3 | **On hold** (no-install decision) |
 
 ## Layout
 

@@ -9,6 +9,7 @@ import { openCreate } from "../app/create";
 import { AiPolicyBadge, HealthBadge, ReturnBadge, StageBadge } from "../app/status";
 import { can, setPrefs, usePrefs } from "../app/prefs";
 import { useFormat } from "../app/useFormat";
+import { TallyDataTab } from "./client/TallyDataTab";
 
 function Activity({ clientId }: { clientId: string }) {
   const activity = useActivity({ clientId });
@@ -146,6 +147,7 @@ export function ClientDetailPage() {
     { value: "engagements", label: "Engagements", count: engagements.data?.length },
     { value: "compliance", label: "Compliance" },
     { value: "documents", label: "Documents" },
+    { value: "tally", label: "Tally data" },
     ...(fees ? [{ value: "billing", label: "Billing" }] : []),
   ];
 
@@ -201,6 +203,7 @@ export function ClientDetailPage() {
               <TabPanel value="engagements" className="pt-0"><EngagementsTab clientId={c.id} /></TabPanel>
               <TabPanel value="compliance" className="pt-0"><ComplianceTab clientId={c.id} /></TabPanel>
               <TabPanel value="documents" className="pt-0"><DocumentsTab clientId={c.id} /></TabPanel>
+              <TabPanel value="tally" className="pt-0"><TallyDataTab clientId={c.id} clientName={c.name} /></TabPanel>
               {fees && <TabPanel value="billing" className="pt-0"><BillingTab clientId={c.id} /></TabPanel>}
           </div>
           <Activity clientId={c.id} />
