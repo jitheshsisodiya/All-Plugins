@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importRuleError, decodeExport, drPaise, formatDrCr, parseTrialBalance, rawPaise, readTrialBalance, sha256Hex, TallyImportError, unesc, MAX_EXPORT_BYTES } from "./tallyImport";
+import { importRuleError, sameCompany, decodeExport, drPaise, formatDrCr, parseTrialBalance, rawPaise, readTrialBalance, sha256Hex, TallyImportError, unesc, MAX_EXPORT_BYTES } from "./tallyImport";
 import { sampleExportBytes, sampleExportXml } from "../data/tallySample";
 
 const row = (name: string, dr: string, cr: string) =>
@@ -107,5 +107,13 @@ describe("importRuleError", () => {
     expect(importRuleError({ ...ok, difference: 100 }, [], "2026-12-18")).toBe("NOT-ACKNOWLEDGED");
     expect(importRuleError({ ...ok, unreadable: ["Odd"], acknowledged: "  " }, [], "2026-12-18")).toBe("NOT-ACKNOWLEDGED");
     expect(importRuleError({ ...ok, difference: 100, acknowledged: "differ by 1.00 Dr" }, [], "2026-12-18")).toBeNull();
+  });
+});
+
+describe("sameCompany", () => {
+  it("matches names that differ only in form, and flags a different company", () => {
+    expect(sameCompany("SHARMA TEXTILES PRIVATE LIMITED", "Sharma Textiles Pvt Ltd")).toBe(true);
+    expect(sameCompany("Sharma Tex (2025-26)", "Sharma Textiles Pvt Ltd")).toBe(true);
+    expect(sameCompany("Kaveri Agro Foods Pvt Ltd", "Sharma Textiles Pvt Ltd")).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 // Domain types for the prototype. They mirror the schemas in docs/03-architecture.md § 3.5.
+import type { ExcelLayout } from "../lib/tallyImport";
 
 export type Role = "partner" | "manager" | "article" | "admin";
 export type Department = "Audit" | "GST" | "Direct Tax" | "Books" | "ROC" | "MIS" | "Advisory";
@@ -87,6 +88,7 @@ export interface Connector { id: string; name: string; category: string; method:
 /** A trial balance imported from a TallyPrime export. Amounts are whole paise, debit positive. */
 export interface TallyImport {
   id: string; clientId: string; asAt: string; fileName: string; sha256: string; importedBy: string; importedAt: string;
+  format: "XML" | "Excel"; excel?: ExcelLayout;
   rows: { name: string; closing: number }[]; unreadable: string[]; debit: number; credit: number; difference: number;
   /** Set when the importer saw a difference or unreadable rows and chose to import anyway. */
   acknowledged?: string;

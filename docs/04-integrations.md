@@ -34,7 +34,7 @@ R = read, W = write. "Local" means a component on the firm's or client's premise
 
 | System | Official API? | Method | Connector | Sync | R/W | Security and licensing notes | Phase |
 |---|---|---|---|---|---|---|---|
-| **TallyPrime** | Yes, locally: Tally's built-in HTTP server speaks XML with TDL; ODBC also available. No cloud API. | Reports exported from TallyPrime (Trial Balance XML first) and uploaded in the website; no software installed (decided 18 Dec 2026, see § 4.3) | File | On demand, when a person uploads an export | R | Tally's port has **no authentication and no encryption**: never expose it beyond the machine or LAN. Needs a licensed TallyPrime with the company open. Educational mode limits dates. | R2 |
+| **TallyPrime** | Yes, locally: Tally's built-in HTTP server speaks XML with TDL; ODBC also available. No cloud API. | Reports exported from TallyPrime (Trial Balance as XML or Excel first) and uploaded in the website; no software installed (decided 18 Dec 2026, see § 4.3) | File | On demand, when a person uploads an export | R | Tally's port has **no authentication and no encryption**: never expose it beyond the machine or LAN. Needs a licensed TallyPrime with the company open. Educational mode limits dates. | R2 |
 | **Zoho Books** | Yes: REST API v3 | REST + OAuth 2.0 (India data centre: `accounts.zoho.in`, `zohoapis.in`); webhooks through workflow rules | Cloud | Scheduled incremental pulls; webhooks for near-real-time events | R + W | Per-organisation authorisation; scoped OAuth; per-minute and daily call limits that depend on the Zoho plan (check current limits) | R3 |
 | **Zoho Analytics** | Yes: REST API v2 | REST + OAuth 2.0; bulk import/export | Cloud | Push normalised MIS datasets after each import; pull for reporting | R + W | Plan-based row and API limits. Zoho Analytics also has its own native Zoho Books connector. | R3 |
 | **SAP S/4HANA Cloud** | Yes: released OData APIs (SAP Business Accelerator Hub) | OData over HTTPS; communication arrangement with a read-only communication user (OAuth or certificate) | Cloud (client-authorised) | Scheduled pulls of G/L balances and line items | R (W not needed for audit) | Configured by the **client's** SAP team. Third-party access can have SAP licensing implications (digital/indirect access): the client must confirm. | R5 |
@@ -76,15 +76,15 @@ How the upload works:
 
 | Step | What happens |
 |---|---|
-| Export | In TallyPrime: Display More Reports, Trial Balance, set the period, Alt+E (Export), format **XML (Data Interchange)**. |
+| Export | In TallyPrime: Display More Reports, Trial Balance, set the period, Alt+E (Export), format **XML (Data Interchange)** or **Excel (Spreadsheet)**. |
 | Upload | On the client's **Tally data** tab, by someone with access to that client. Files up to 20 MB. |
-| Read | The file is decoded (TallyPrime writes UTF-16LE) and each row's closing balance is read in whole paise, debit positive. The rules are the ones Tally Direct already uses against the same report. |
-| Checks before import | Not a Tally XML file, a Tally error or a different report: refused with a plain reason. Debits ≠ credits or unreadable rows: shown, and the person must acknowledge them; the acknowledgement is kept with the import. The same file (SHA-256 fingerprint) cannot be imported twice for a client. The export does not record its period, so the "as at" date is entered and cannot be in the future. |
+| Read | **XML:** the file is decoded (TallyPrime writes UTF-16LE) and each row's closing balance is read in whole paise, debit positive, with the rules Tally Direct already uses against the same report. **Excel (.xlsx):** read by a small built-in reader with no third-party library; formulas are not evaluated (the saved value is used) and macros are never read. The header row and the Debit and Credit (or single Closing Balance) columns are found, not assumed, and shown back to the person: sheet, rows and columns read, and the company name at the top of the sheet. The period line at the top fills in the "as at" date, which the person can change. Old .xls files and password-protected workbooks are refused with a plain reason. |
+| Checks before import | Not a Tally export, a Tally error or a different report: refused with a plain reason. Excel: the file's own Grand Total must match what the rows add up to (a mismatch usually means groups and their ledgers were both exported), and a company name that does not look like the client is flagged. Debits ≠ credits or unreadable rows: shown, and the person must acknowledge them; the acknowledgement is kept with the import. The same file (SHA-256 fingerprint) cannot be imported twice for a client. The XML export does not record its period, so the "as at" date is entered; it cannot be in the future. A workbook that expands past 60 MB is refused (zip-bomb guard). |
 | Record | Who uploaded, when, the file name and fingerprint, and every row as read. The import goes to the activity log; ledger names are not sent to AI. |
 
-In production the file is checked again on the server (the browser's reading is a preview, not the authority), stored in the client's document folder under the retention policy, and the import is then mapped to the lead schedule. Day Book and ledger-voucher XML, and Excel exports, follow the trial balance. Writing back to Tally is not possible without an install; if needed later, the platform can prepare a Tally XML import file for a person to import in TallyPrime.
+In production the file is checked again on the server (the browser's reading is a preview, not the authority), stored in the client's document folder under the retention policy, and the import is then mapped to the lead schedule. Day Book and ledger-voucher exports follow the trial balance. Writing back to Tally is not possible without an install; if needed later, the platform can prepare a Tally XML import file for a person to import in TallyPrime.
 
-**Not yet verified:** the parser follows the XML layout Tally Direct reads from TallyPrime's Trial Balance report. It has to be checked against real exports from the TallyPrime releases the firm and its clients use before it is relied on.
+**Not yet verified:** the XML reader follows the layout Tally Direct reads from TallyPrime's Trial Balance report, and the Excel reader follows TallyPrime's usual Excel layout (company and period at the top, Particulars with Debit and Credit under Closing Balance, Grand Total). The Excel reader was tested with workbooks written by openpyxl and LibreOffice, not by TallyPrime. Both have to be checked against real exports from the TallyPrime releases the firm and its clients use before they are relied on.
 
 ### Considered and set aside: Tally Gateway Agent (evolved from Tally Direct)
 
@@ -208,7 +208,7 @@ Audit and MIS need **read-only** financial data from SAP. The client's IT team c
 | Release | Integrations |
 |---|---|
 | R1 | Entra ID sign-in, email sending |
-| R2 | TallyPrime export upload (trial balance first), other file imports (GSTR-2B, bank statements), compliance tracking for GST, TDS, ITR, MCA |
+| R2 | TallyPrime export upload (trial balance as XML or Excel first), other file imports (GSTR-2B, bank statements), compliance tracking for GST, TDS, ITR, MCA |
 | R3 | Zoho Books (read), Zoho Analytics (push), Microsoft Graph (mail filing, calendar), bank statement extraction, UDIN records |
-| R4 | More TallyPrime exports (Day Book, ledger vouchers, Excel), SAP Tier 1 extract templates |
+| R4 | More TallyPrime exports (Day Book, ledger vouchers), SAP Tier 1 extract templates |
 | R5 | GSP partner, WhatsApp, cloud e-signature, SAP Tier 2 / Business One, Business Central |

@@ -204,7 +204,7 @@ export const documents: DocItem[] = [
 ];
 
 export const connectors: Connector[] = [
-  { id: "tally", name: "TallyPrime export upload", category: "Accounting", method: "Trial Balance exported from TallyPrime as XML, uploaded and read in the browser", location: "File", access: "Read", status: "In development", release: "R2", note: "Nothing is installed on any computer. The prototype reads the export on a client's Tally data tab; not yet checked against a real TallyPrime export." },
+  { id: "tally", name: "TallyPrime export upload", category: "Accounting", method: "Trial Balance exported from TallyPrime as XML or Excel, uploaded and read in the browser", location: "File", access: "Read", status: "In development", release: "R2", note: "Nothing is installed on any computer. The prototype reads the export on a client's Tally data tab; not yet checked against a real TallyPrime export." },
   { id: "zoho-books", name: "Zoho Books", category: "Accounting", method: "REST v3 + OAuth 2.0 (India DC)", location: "Cloud", access: "Read + write", status: "Not built", release: "R3", note: "Read-only custom role per client organisation." },
   { id: "zoho-analytics", name: "Zoho Analytics", category: "Reporting", method: "REST v2 + OAuth 2.0", location: "Cloud", access: "Read + write", status: "Not built", release: "R3", note: "Push normalised MIS datasets." },
   { id: "graph", name: "Microsoft 365 (Graph)", category: "Office", method: "REST + OAuth, change notifications", location: "Cloud", access: "Read + write", status: "Not built", release: "R3", note: "Mail filing, calendar, SharePoint co-authoring." },

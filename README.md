@@ -23,7 +23,7 @@ Needs Node.js 20 or later. Run `npm install`, then `npm run dev`. Tests: `npm te
 
 ### Tally
 
-Nothing is installed on staff or client computers (decided 18 Dec 2026). Tally data reaches the platform as reports exported from TallyPrime and uploaded on a client's **Tally data** tab; the prototype reads a Trial Balance XML export in the browser ([Integrations § 4.3](docs/04-integrations.md#decided-upload-tallyprime-exports-install-nothing)). The parser has not yet been checked against a real TallyPrime export.
+Nothing is installed on staff or client computers (decided 18 Dec 2026). Tally data reaches the platform as reports exported from TallyPrime and uploaded on a client's **Tally data** tab; the prototype reads a Trial Balance exported as XML or Excel (.xlsx) in the browser ([Integrations § 4.3](docs/04-integrations.md#decided-upload-tallyprime-exports-install-nothing)). The readers have not yet been checked against real TallyPrime exports.
 
 [`agents/tally-gateway/`](agents/tally-gateway/README.md) holds the firm's Tally Direct connector, a standalone tool the firm can run on its own Tally computers. It is not the platform's connector.
 

@@ -63,7 +63,7 @@ Every button, menu and form does something. Changes are kept in memory until the
 | GST | GSTR-3B / GSTR-1 tracker by client. A return can be recorded as filed only after client approval and only with a valid ARN. Reminders to clients who are late with data. |
 | Approvals | Audit sign-off, fee proposals, write-offs, invoices, leave and automation steps. Rejecting needs a reason. Regulated items need typing APPROVE and cannot be undone; other approvals offer Undo. Managers can view but not approve. |
 | Integrations | Each connector shows its honest status. Today every one is **Not built** or **In development**; "Test connection" explains that there is nothing to connect to yet. Nothing is installed on any computer: Tally is a file upload. |
-| Tally data (client page) | Upload a Trial Balance exported from TallyPrime as XML, or use the built-in sample export of a fictitious company. The file is read in the browser: totals, debit/credit check, unreadable rows, duplicate-file check by SHA-256, a required "as at" date, and an acknowledgement when something is off. Imports are listed with every row, searchable, and logged in the activity feed. |
+| Tally data (client page) | Upload a Trial Balance exported from TallyPrime as XML or Excel (.xlsx), or use the built-in XML or Excel sample of a fictitious company. The file is read in the browser: totals, debit/credit check, for Excel the sheet, rows and columns read, the file's Grand Total check, the company name and the period, unreadable rows, duplicate-file check by SHA-256, a required "as at" date, and an acknowledgement when something is off. Imports are listed with every row, searchable, and logged in the activity feed. |
 | AI assistant (Ctrl+J) | Demonstrates the masking pipeline end to end (7.6). |
 | Create (+ New, or C) | Task, time entry, engagement, client (checks PAN format, holder type and duplicates) and document request, all validated. |
 | Design system | Tokens, components and states on one page, at `#/design-system`. |
@@ -115,7 +115,7 @@ Open the assistant, choose a client and a task, and send. You see each step of t
 ![Masked request](prototype/04-ai-masking-request.png)
 ![Answer restored](prototype/05-ai-answer-restored.png)
 
-The masking code (`apps/web/src/lib/masking.ts`) is covered by tests, including name variants, Aadhaar check digits, tokens split across streamed chunks, invented tokens and exact round trips. `validation.test.ts` checks that every sample PAN and GST ARN is well formed, so the demo data exercises the real patterns. `tallyImport.test.ts` covers Tally amounts (debit sign, `(-)`, Dr/Cr suffixes, Indian grouping), UTF-16 decoding, control-character entities, unreadable rows, refusals of non-trial-balance files and the import rules (duplicate file, date, acknowledgement).
+The masking code (`apps/web/src/lib/masking.ts`) is covered by tests, including name variants, Aadhaar check digits, tokens split across streamed chunks, invented tokens and exact round trips. `validation.test.ts` checks that every sample PAN and GST ARN is well formed, so the demo data exercises the real patterns. `tallyImport.test.ts` covers Tally amounts (debit sign, `(-)`, Dr/Cr suffixes, Indian grouping), UTF-16 decoding, control-character entities, unreadable rows, refusals of non-trial-balance files and the import rules (duplicate file, date, acknowledgement). `tallyExcel.test.ts` covers the .xlsx reader (stored and compressed parts, shared and inline strings, namespaced tags, truncated files, old .xls and password-protected files, a zip bomb) and finding the trial balance in a sheet (closing-balance columns among opening ones, single Dr/Cr column, a Grand Total that disagrees, unreadable rows).
 
 ## 7.7 Other screenshots
 
@@ -124,7 +124,7 @@ The masking code (`apps/web/src/lib/masking.ts`) is covered by tests, including 
 
 ## 7.8 Checks run on this version
 
-- Type checks pass. 45 unit tests pass (11 in the UI package, 34 in the app).
+- Type checks pass. 61 unit tests pass (11 in the UI package, 50 in the app).
 - Browser run-throughs of 11 key flows pass with no console errors: search, completing a task with undo, the masking demo, a prohibited client blocked, reviewing a working paper, sign-off blocked until gates pass, GST filing needing a valid ARN, approval with undo, client creation validating PAN, article role hiding fees, and error states with failing requests. Also checked on a phone-sized screen.
 
 ## 7.9 Next
