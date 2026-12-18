@@ -151,5 +151,5 @@ gantt
 | 3 | Which department pilots first | GST or Direct Tax: high volume, clear deadlines, quick visible wins |
 | 4 | Store client portal credentials (GST, IT, MCA) in a vault, or not at all | Only with the vault design (reveal on demand, reason required, full log); otherwise do not store |
 | 5 | Default AI policy for existing clients | "AI allowed (masked)" for internal drafting, with an opt-out list; prohibited for clients whose engagement letters restrict it |
-| 6 | Bring Tally Direct into this repository as the gateway agent | Yes, under `agents/tally-gateway/`, with the fixes in [Integrations § 4.3](04-integrations.md#review-of-your-tally-direct-connector). **Decided 18 Dec 2026: imported, with tests added. Fixes 2–5 done; 6–8 still to do.** |
+| 6 | Bring Tally Direct into this repository as the gateway agent | Yes, under `agents/tally-gateway/`, with the fixes in [Integrations § 4.3](04-integrations.md#review-of-your-tally-direct-connector). **Decided 18 Dec 2026: imported, with tests added. Fixes 2–6 done; 7–8 still to do.** |
 | 7 | Build team | 2–3 developers (one strong in Python/data, one frontend, one full-stack) + part-time designer |

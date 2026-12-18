@@ -1,6 +1,6 @@
 # Tally gateway (starting from Tally Direct)
 
-This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported on 18 December 2026 (1.4.0) and now at 1.7.0; see the [CHANGELOG](CHANGELOG.md). It is the base of the Tally Gateway Agent described in [Integrations § 4.3](../../docs/04-integrations.md#43-tallyprime-evaluation-and-recommended-architecture).
+This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported on 18 December 2026 (1.4.0) and now at 1.8.0; see the [CHANGELOG](CHANGELOG.md). It is the base of the Tally Gateway Agent described in [Integrations § 4.3](../../docs/04-integrations.md#43-tallyprime-evaluation-and-recommended-architecture).
 
 ## What it is today
 
@@ -15,7 +15,8 @@ How to use it on a Tally PC is in [README.txt](README.txt), which is the origina
 | Fix 2 (API key in the page) and fix 3 (settings check) | **Done** in 1.5.0 |
 | Fix 4 (Tally only on this computer unless approved in `settings.json`) | **Done** in 1.6.0 |
 | Fix 5 (edit backups encrypted; key protected by Windows for the user) | **Done** in 1.7.0. Windows key protection checked only up to the Windows-only step; it needs a test on a Windows PC. No retention period yet. |
-| Fixes 6–8 from the review in § 4.3 | **Not started** |
+| Fix 6 (`api-key.txt` readable only by the account running Tally Direct) | **Done** in 1.8.0. The Windows script is checked for syntax only; it needs a test on a Windows PC. |
+| Fixes 7–8 from the review in § 4.3 | **Not started** |
 
 ## Layout
 
@@ -27,6 +28,7 @@ app/core/edits.js   bulk edits: trial voucher first, backups, undo
 app/core/reports.js reports and Excel export
 app/core/args.js    checks every request against the tool's schema
 app/core/vault.js   encrypts and reads edit backups
+app/core/keyfile.js limits api-key.txt to the account running Tally Direct
 app/read-backup.js  prints a backup for checking by hand (same Windows user only)
 app/page.html       the local page
 test/               automated tests (node:test, no Tally needed)

@@ -24,14 +24,20 @@ if (CONFIG.approvedRemoteHost && (!HOSTNAME.test(CONFIG.approvedRemoteHost) || i
 if (!hostAllowed(CONFIG.host)) { console.error(`settings.json has tally_host "${CONFIG.host}". ${HOST_RULE}`); process.exit(1); }
 const { tools } = require("./core/tools.js");
 const { checkArgs } = require("./core/args.js");
-const PORT = Number(set.app_port) || 9100, VERSION = "1.7.0";
+const { protectFile } = require("./core/keyfile.js");
+const PORT = Number(set.app_port) || 9100, VERSION = "1.8.0";
 const byName = new Map(tools.map((t) => [t.name.replace(/^tally_/, ""), t]));
 const allowed = (t) => (CONFIG.allowPush || !t.push) && (CONFIG.allowEdit || !t.edit);
 
 // Other programs must send this key, so a web page you happen to open cannot use your Tally.
 const keyFile = path.join(HOME, "api-key.txt");
-let KEY = ""; try { KEY = fs.readFileSync(keyFile, "utf8").trim(); } catch { /* first run */ }
-if (!/^[0-9a-f]{48}$/.test(KEY)) { KEY = crypto.randomBytes(24).toString("hex"); fs.writeFileSync(keyFile, KEY, { mode: 0o600 }); }
+let KEY = "", keyProblem = null; try { KEY = fs.readFileSync(keyFile, "utf8").trim(); } catch { /* first run */ }
+if (!/^[0-9a-f]{48}$/.test(KEY)) {
+  KEY = crypto.randomBytes(24).toString("hex");
+  fs.writeFileSync(keyFile, "", { mode: 0o600 }); // empty until only this account can read it
+  keyProblem = protectFile(keyFile);
+  fs.writeFileSync(keyFile, KEY);
+} else keyProblem = protectFile(keyFile); // every start: covers a key copied from an older version
 const keyOk = (k) => typeof k === "string" && k.length === KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(KEY));
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
@@ -171,6 +177,7 @@ server.listen(PORT, "127.0.0.1", () => { console.log(`Tally Direct ${VERSION} is
   if (!isLoopback(CONFIG.host)) console.warn(`\nWARNING: Tally is on another computer (${CONFIG.host}), approved in settings.json. Its data crosses the network without encryption: use this only on the office network, never over the internet.`);
   process.stdin.on("data", (d) => { if (/[\r\n]/.test(String(d))) openPage(""); }); // only once running, so a failed start still exits
   process.stdin.on("error", () => {}); // no console, as when run by another program
+  if (keyProblem) console.warn(`\nWARNING: api-key.txt could not be limited to your account: ${keyProblem}\nOther users of this computer may be able to read the key and use Tally Direct. Keep the Tally Direct folder inside your own user folder (for example Documents) and start it again.`);
   openPage("It opens by itself. ");
   require("./core/vault.js").encryptOldBackups().then(({ encrypted, failed }) => {
     if (encrypted) console.log(`\nEncrypted ${encrypted} edit backup(s) made by an older version.`);

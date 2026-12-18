@@ -81,3 +81,19 @@ test("on start, older plain backups are encrypted", async () => {
     assert.deepEqual(fs.readdirSync(backups).sort(), ["2026-10-01 edit 0000abcd.tdbak", "backup-key.dat"]);
   } finally { child.kill(); }
 });
+
+test("an api-key.txt copied from an older version is kept and locked down", { skip: process.platform === "win32" }, async () => {
+  const port = await freePort();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "tally-direct-host-")); homes.push(home);
+  const key = "ab".repeat(24);
+  fs.writeFileSync(path.join(home, "api-key.txt"), key, { mode: 0o644 });
+  fs.writeFileSync(path.join(home, "settings.json"), JSON.stringify({ tally_host: "localhost", tally_port: 9, app_port: port }));
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "app", "server.js")], { env: { ...process.env, TALLY_DIRECT_HOME: home, TALLY_BACKUP_DIR: path.join(home, "b"), NO_OPEN: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  let output = ""; child.stdout.on("data", (d) => { output += d; });
+  try {
+    for (let i = 0; i < 100 && !/\/open\//.test(output); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(fs.readFileSync(path.join(home, "api-key.txt"), "utf8"), key);
+    assert.equal(fs.statSync(path.join(home, "api-key.txt")).mode & 0o777, 0o600);
+    assert.equal((await fetch(`http://localhost:${port}/api/info`, { headers: { "X-Api-Key": key } })).status, 200);
+  } finally { child.kill(); }
+});

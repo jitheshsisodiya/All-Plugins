@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+- **Security: api-key.txt is readable only by the account running Tally Direct.** The file was written with mode 0600, which Windows ignores, so it took its folder's permissions; in a folder such as `C:\Tally Direct` every user of the computer could read it. Now, at every start, its access list is replaced with one rule: full control for the current Windows user, nothing inherited. The result is read back; if any other account still has access, the window shows a warning. The key stays plain text, so Excel and PowerShell read it as before.
+- A new key is written only after its file has been locked down. A key copied from an older version is kept and locked down too.
+- Elsewhere the file is set to 0600 and checked.
+
 ## 1.7.0
 - **Security: edit backups are encrypted.** They hold full copies of client vouchers and were plain JSON. Each backup is now compressed and encrypted with AES-256-GCM, bound to its edit_id so one file cannot stand in for another, and saved as `<date> edit <id>.tdbak`.
 - The key sits beside the backups in `backup-key.dat`. On Windows it is protected by DPAPI for the Windows user running Tally Direct, so other users of the same computer, or anyone who copies the folder, cannot read the backups. Elsewhere it relies on file permissions (0600).

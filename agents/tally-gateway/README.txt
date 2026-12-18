@@ -1,4 +1,4 @@
-TALLY DIRECT 1.7.0
+TALLY DIRECT 1.8.0
 A page and an API on your own PC that talk straight to Tally. No AI and no internet.
 
 START
@@ -54,16 +54,19 @@ Use this only on the office network, never over the internet.
 
 UPDATING FROM AN OLDER VERSION
 Close the black window, extract this version to a new folder and start it. Turn on posting
-and editing again in Settings. From 1.5.0 the page no longer opens by typing
-http://localhost:9100: use the link from the black window (press Enter there).
-From 1.6.0, if Tally is on another computer, approve it as described above, or
-Tally Direct will not start.
-From 1.7.0, edit backups made by older versions are encrypted when Tally Direct starts. Copy your old api-key.txt across only if Excel or another
+and editing again in Settings. Copy your old api-key.txt across only if Excel or another
 program uses the API.
+- From 1.5.0 the page no longer opens by typing http://localhost:9100: use the link from
+  the black window (press Enter there).
+- From 1.6.0, if Tally is on another computer, approve it as described above, or Tally
+  Direct will not start.
+- From 1.7.0, edit backups made by older versions are encrypted when Tally Direct starts.
+- From 1.8.0, api-key.txt is limited to your Windows account each time Tally Direct starts.
 
 USING THE API FROM OTHER PROGRAMS
 Address:  http://localhost:9100/api/<call>
-Header:   X-Api-Key: the text in api-key.txt (made on first start; keep it private)
+Header:   X-Api-Key: the text in api-key.txt (made on first start; only your Windows
+          account can open the file; anyone who has the key can use it, so keep it private)
 Reading calls accept GET or POST; the rest need POST with JSON.
 Settings can be changed only from the page, not with the key.
 List of calls and their fields:  GET /api/info

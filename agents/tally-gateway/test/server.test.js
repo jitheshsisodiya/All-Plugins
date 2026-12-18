@@ -39,6 +39,11 @@ test.before(async () => {
 });
 test.after(() => { child.kill(); fs.rmSync(home, { recursive: true, force: true }); });
 
+test("api-key.txt is readable by this account only", { skip: process.platform === "win32" }, () => {
+  assert.equal(fs.statSync(path.join(home, "api-key.txt")).mode & 0o777, 0o600);
+  assert.doesNotMatch(output, /WARNING: api-key/);
+});
+
 test("the console shows a one-time link and no key", () => {
   assert.equal(links().length, 1);
   assert.ok(!output.includes(key));
