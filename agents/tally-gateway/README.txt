@@ -1,4 +1,4 @@
-TALLY DIRECT 1.5.0
+TALLY DIRECT 1.6.0
 A page and an API on your own PC that talk straight to Tally. No AI and no internet.
 
 START
@@ -35,10 +35,21 @@ Backups for this are kept in your user folder, "Tally Connector Backups". Keep t
 Take a Tally backup first as well. Cost centres must be switched on in the company (F11)
 and in the ledger's master.
 
+TALLY ON ANOTHER COMPUTER
+Tally Direct talks only to Tally on this computer (localhost), because Tally's
+connection has no password or encryption. If Tally runs on another computer in the
+office, an administrator must approve that one computer: close Tally Direct, open
+settings.json in Notepad and add a line such as
+  "approved_remote_tally_host": "TALLY-SERVER",
+and put the same name in "tally_host". The page cannot change the approved computer.
+Use this only on the office network, never over the internet.
+
 UPDATING FROM AN OLDER VERSION
 Close the black window, extract this version to a new folder and start it. Turn on posting
 and editing again in Settings. From 1.5.0 the page no longer opens by typing
-http://localhost:9100: use the link from the black window (press Enter there). Copy your old api-key.txt across only if Excel or another
+http://localhost:9100: use the link from the black window (press Enter there).
+From 1.6.0, if Tally is on another computer, approve it as described above, or
+Tally Direct will not start. Copy your old api-key.txt across only if Excel or another
 program uses the API.
 
 USING THE API FROM OTHER PROGRAMS

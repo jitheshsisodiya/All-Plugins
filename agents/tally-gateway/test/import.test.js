@@ -91,3 +91,21 @@ test("Tally refusing an export is reported", async () => {
   answer("<ENVELOPE><HEADER><VERSION>1</VERSION><STATUS>0</STATUS></HEADER><BODY><DATA><DESC>Could not find Report 'Nope'!</DESC></DATA></BODY></ENVELOPE>");
   await assert.rejects(T.exportReport("Nope", { company: "Demo" }), /Could not find Report/);
 });
+
+test("nothing is sent to a computer that was not approved", async () => {
+  const before = T.CONFIG.host, count = seen.length;
+  T.CONFIG.host = "192.168.1.20";
+  try {
+    await assert.rejects(T.importOne("Demo", "Vouchers", "<VOUCHER/>"), (e) => e instanceof T.TallyError && e.uncertain === false && /Not sent to 192\.168\.1\.20/.test(e.message));
+    await assert.rejects(T.exportReport("Trial Balance", {}), /only to Tally on this computer/);
+  } finally { T.CONFIG.host = before; }
+  assert.equal(seen.length, count, "no request reached any server");
+});
+
+test("an approved computer passes the check", async () => {
+  const before = { ...T.CONFIG };
+  T.CONFIG.host = "tally-server.invalid"; T.CONFIG.approvedRemoteHost = "tally-server.invalid"; T.CONFIG.timeoutMs = 3000;
+  try {
+    await assert.rejects(T.send("<A/>"), (e) => /Cannot reach Tally at tally-server\.invalid/.test(e.message));
+  } finally { Object.assign(T.CONFIG, before); }
+});

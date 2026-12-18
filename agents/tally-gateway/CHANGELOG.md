@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+- **Security: Tally Direct talks only to Tally on this computer.** Before, Settings could point it at any computer, and Tally's connection has no password or encryption, so the books would cross the network in clear text. Now `tally_host` must be `localhost` (or `127.x.x.x`) unless an administrator names one other computer in `settings.json` as `approved_remote_tally_host`. The page cannot set that approval.
+- The check is made at start-up (Tally Direct will not start with an unapproved host), when saving Settings, and before every request to Tally.
+- The window shows a warning while an approved remote computer is in use.
+
 ## 1.5.0
 - **Security: the page no longer contains the API key.** Before, anyone signed in to the same computer could open http://localhost:9100 and read the key from the page; on a shared Remote Desktop server that meant every user, who could then post or edit vouchers if posting was on. Now the page opens only through a one-time link that the black window opens or shows (press Enter for a new one). The link is exchanged for a session cookie that scripts cannot read, and the page's calls need that cookie plus a page-only header. Sessions end when Tally Direct stops or after 12 idle hours.
 - Settings can be changed only from a signed-in page. Before, the check relied on an `Origin` header that any local program could send.

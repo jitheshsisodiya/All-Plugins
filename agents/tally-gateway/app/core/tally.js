@@ -10,6 +10,7 @@ const env = (k, d) => {
 };
 const CONFIG = {
   host: env("TALLY_HOST", "localhost"),
+  approvedRemoteHost: env("TALLY_APPROVED_REMOTE_HOST", ""),
   port: Number(env("TALLY_PORT", "9000")),
   company: env("TALLY_COMPANY", ""),
   allowPush: String(env("TALLY_ALLOW_PUSH", "true")).toLowerCase() === "true",
@@ -18,6 +19,18 @@ const CONFIG = {
   exportDir: env("TALLY_EXPORT_DIR", path.join(os.homedir(), "Downloads", "Tally Reports")),
   timeoutMs: Number(env("TALLY_TIMEOUT_SECONDS", "90")) * 1000,
 };
+
+// Tally's XML server has no sign-in and no encryption: a request to another computer would carry the books
+// across the network in clear text. So only Tally on this computer is used, unless an administrator approved
+// one other computer by name in settings.json (approved_remote_tally_host), which the page cannot change.
+function isLoopback(host) {
+  const h = String(host).toLowerCase();
+  if (h === "localhost") return true;
+  const m = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  return !!m && m.slice(1).every((n) => Number(n) <= 255);
+}
+const hostAllowed = (host) => isLoopback(host) || (!!CONFIG.approvedRemoteHost && String(host).toLowerCase() === CONFIG.approvedRemoteHost.toLowerCase());
+const HOST_RULE = "Tally Direct talks only to Tally on this computer (localhost), because Tally's connection has no password or encryption. To use Tally on another computer, an administrator must put that computer's name in settings.json as approved_remote_tally_host.";
 
 class TallyError extends Error {
   constructor(message, { uncertain = false } = {}) {
@@ -136,6 +149,7 @@ function decode(buf, type) {
 }
 function rawSend(xml, method) {
   const where = `${CONFIG.host}:${CONFIG.port}`;
+  if (!hostAllowed(CONFIG.host)) return Promise.reject(new TallyError(`Not sent to ${where}. ${HOST_RULE}`));
   return new Promise((resolve, reject) => {
     const body = Buffer.from(xml || "", "utf8");
     let connected = false, done = false;
@@ -255,4 +269,4 @@ async function importOne(company, reportId, message, want = "created") {
   return { status: "rejected", ...r };
 }
 
-module.exports = { CONFIG, TallyError, esc, parseXml, findAll, child, childText, firstText, rawPaise, drPaise, rupees, drcr, isoDate, compact, fromTallyDate, today, period, send, exportReport, collection, vouchersOf, voucherCounts, guardSize, nameOf, importOne };
+module.exports = { CONFIG, TallyError, isLoopback, hostAllowed, HOST_RULE, esc, parseXml, findAll, child, childText, firstText, rawPaise, drPaise, rupees, drcr, isoDate, compact, fromTallyDate, today, period, send, exportReport, collection, vouchersOf, voucherCounts, guardSize, nameOf, importOne };

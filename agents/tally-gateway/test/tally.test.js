@@ -72,3 +72,20 @@ test("period defaults to the start of the Indian financial year", () => {
   assert.deepEqual(T.period({ to_date: "2026-04-01" }), { from: "2026-04-01", to: "2026-04-01" });
   assert.throws(() => T.period({ from_date: "2026-05-01", to_date: "2026-04-30" }), T.TallyError);
 });
+
+test("only this computer counts as loopback", () => {
+  for (const h of ["localhost", "LOCALHOST", "127.0.0.1", "127.1.2.3"]) assert.equal(T.isLoopback(h), true, h);
+  for (const h of ["192.168.1.20", "tally-server", "localhost.evil.example", "127.0.0.256", "127.0.0", "0.0.0.0", "128.0.0.1", ""]) assert.equal(T.isLoopback(h), false, h);
+});
+
+test("another computer is allowed only when approved by name", () => {
+  const before = T.CONFIG.approvedRemoteHost;
+  try {
+    T.CONFIG.approvedRemoteHost = "";
+    assert.equal(T.hostAllowed("tally-server"), false);
+    T.CONFIG.approvedRemoteHost = "Tally-Server";
+    assert.equal(T.hostAllowed("tally-server"), true);
+    assert.equal(T.hostAllowed("other-server"), false);
+    assert.equal(T.hostAllowed("localhost"), true);
+  } finally { T.CONFIG.approvedRemoteHost = before; }
+});

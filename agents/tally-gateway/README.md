@@ -1,6 +1,6 @@
 # Tally gateway (starting from Tally Direct)
 
-This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported on 18 December 2026 (1.4.0) and now at 1.5.0; see the [CHANGELOG](CHANGELOG.md). It is the base of the Tally Gateway Agent described in [Integrations § 4.3](../../docs/04-integrations.md#43-tallyprime-evaluation-and-recommended-architecture).
+This folder holds **Tally Direct**, the firm's own connector to TallyPrime, imported on 18 December 2026 (1.4.0) and now at 1.6.0; see the [CHANGELOG](CHANGELOG.md). It is the base of the Tally Gateway Agent described in [Integrations § 4.3](../../docs/04-integrations.md#43-tallyprime-evaluation-and-recommended-architecture).
 
 ## What it is today
 
@@ -13,7 +13,8 @@ How to use it on a Tally PC is in [README.txt](README.txt), which is the origina
 | Local mode (this page and API on the Tally PC) | Works. Sign-in tested in a browser against the real server; Tally access not re-tested against TallyPrime, which is not available in this repository's build environment. |
 | Uplink to the platform (enrolment, outbound connection, jobs) | **Not built** |
 | Fix 2 (API key in the page) and fix 3 (settings check) | **Done** in 1.5.0 |
-| Fixes 4–8 from the review in § 4.3 | **Not started** |
+| Fix 4 (Tally only on this computer unless approved in `settings.json`) | **Done** in 1.6.0 |
+| Fixes 5–8 from the review in § 4.3 | **Not started** |
 
 ## Layout
 
@@ -34,7 +35,7 @@ test/               automated tests (node:test, no Tally needed)
 npm test -w @firmos/tally-gateway
 ```
 
-They cover the page sign-in (run against the real server), XML escaping and parsing, amounts to paise (Dr/Cr, `(-)`, commas, currency conversions), dates and the financial year, request checking, and how a write is judged against a stand-in for Tally: posted only when exactly one record changed, rejected with Tally's reason, or **unclear** when the reply cannot confirm it or the connection dropped after sending. Recorded replies from real TallyPrime releases are still to be added.
+They cover the page sign-in and the this-computer-only rule for Tally (run against the real server), XML escaping and parsing, amounts to paise (Dr/Cr, `(-)`, commas, currency conversions), dates and the financial year, request checking, and how a write is judged against a stand-in for Tally: posted only when exactly one record changed, rejected with Tally's reason, or **unclear** when the reply cannot confirm it or the connection dropped after sending. Recorded replies from real TallyPrime releases are still to be added.
 
 ## Keep out of git
 

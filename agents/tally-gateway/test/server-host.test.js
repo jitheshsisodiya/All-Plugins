@@ -1,0 +1,68 @@
+"use strict";
+// Which Tally the local server will talk to: this computer only, unless settings.json approves one other.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const net = require("node:net");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+
+const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
+const homes = [];
+// Starts server.js with these settings; resolves when it is running (with a sign-in link) or has exited.
+async function start(extra) {
+  const port = await freePort();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "tally-direct-host-")); homes.push(home);
+  fs.writeFileSync(path.join(home, "settings.json"), JSON.stringify({ tally_host: "localhost", tally_port: 9, app_port: port, allow_posting: false, allow_editing: false, seconds_to_wait_for_tally: 10, ...extra }));
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "app", "server.js")], { env: { ...process.env, TALLY_DIRECT_HOME: home, NO_OPEN: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  let output = "";
+  child.stdout.on("data", (d) => { output += d; });
+  child.stderr.on("data", (d) => { output += d; });
+  const code = await new Promise((ok) => {
+    child.on("exit", (c) => ok(c));
+    const poll = setInterval(() => { if (/\/open\/[0-9a-f]{64}/.test(output)) { clearInterval(poll); ok(null); } }, 50);
+    child.on("exit", () => clearInterval(poll));
+  });
+  return { child, port, home, code, out: () => output };
+}
+test.after(() => { for (const h of homes) fs.rmSync(h, { recursive: true, force: true }); });
+
+test("refuses to start with Tally on another computer that was not approved", async () => {
+  const s = await start({ tally_host: "192.168.1.20" });
+  assert.equal(s.code, 1);
+  assert.match(s.out(), /only to Tally on this computer/);
+});
+
+test("refuses an approved host that is not a computer name", async () => {
+  const s = await start({ approved_remote_tally_host: "http://x" });
+  assert.equal(s.code, 1);
+  assert.match(s.out(), /approved_remote_tally_host/);
+});
+
+test("starts with an approved computer, and warns in the window", async () => {
+  const s = await start({ tally_host: "tally-server", approved_remote_tally_host: "tally-server" });
+  try {
+    assert.equal(s.code, null);
+    assert.match(s.out(), /WARNING: Tally is on another computer \(tally-server\)/);
+  } finally { s.child.kill(); }
+});
+
+test("the page cannot move Tally to another computer", async () => {
+  const s = await start({});
+  try {
+    assert.equal(s.code, null);
+    assert.doesNotMatch(s.out(), /WARNING/);
+    const base = `http://localhost:${s.port}`;
+    const link = s.out().match(/http:\/\/localhost:\d+(\/open\/[0-9a-f]{64})/)[1];
+    const cookie = (await fetch(base + link, { redirect: "manual" })).headers.get("set-cookie").split(";")[0];
+    const save = (tally_host) => fetch(`${base}/api/settings`, { method: "POST", headers: { "Content-Type": "application/json", "X-Tally-Direct": "page", Cookie: cookie, Origin: base }, body: JSON.stringify({ tally_host }) });
+    const refused = await save("192.168.1.20");
+    assert.equal(refused.status, 400);
+    assert.match((await refused.json()).error, /only to Tally on this computer/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(s.home, "settings.json"), "utf8")).tally_host, "localhost", "nothing saved");
+    assert.equal((await save("127.0.0.1")).status, 200);
+    const approve = await fetch(`${base}/api/settings`, { method: "POST", headers: { "Content-Type": "application/json", "X-Tally-Direct": "page", Cookie: cookie, Origin: base }, body: JSON.stringify({ approved_remote_tally_host: "192.168.1.20" }) });
+    assert.equal(approve.status, 400, "the approval cannot be set from the page");
+  } finally { s.child.kill(); }
+});

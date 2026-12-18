@@ -12,13 +12,19 @@ try { set = JSON.parse(fs.readFileSync(path.join(HOME, "settings.json"), "utf8")
 catch (e) { console.error(`settings.json could not be read: ${e.message}`); process.exit(1); }
 const give = (k, v) => { if (v !== undefined && v !== "") process.env[k] = String(v); };
 give("TALLY_HOST", set.tally_host); give("TALLY_PORT", set.tally_port); give("TALLY_COMPANY", set.default_company); give("TALLY_TIMEOUT_SECONDS", set.seconds_to_wait_for_tally);
+process.env.TALLY_APPROVED_REMOTE_HOST = typeof set.approved_remote_tally_host === "string" ? set.approved_remote_tally_host.trim() : ""; // from the file only
 process.env.TALLY_ALLOW_PUSH = String(set.allow_posting === true);
 process.env.TALLY_ALLOW_EDIT = String(set.allow_editing === true);
 
-const { CONFIG, TallyError } = require("./core/tally.js");
+const { CONFIG, TallyError, isLoopback, hostAllowed, HOST_RULE } = require("./core/tally.js");
+const HOSTNAME = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
+if (CONFIG.approvedRemoteHost && (!HOSTNAME.test(CONFIG.approvedRemoteHost) || isLoopback(CONFIG.approvedRemoteHost))) {
+  console.error(`approved_remote_tally_host in settings.json must be the name or address of one other computer; got "${CONFIG.approvedRemoteHost}".`); process.exit(1);
+}
+if (!hostAllowed(CONFIG.host)) { console.error(`settings.json has tally_host "${CONFIG.host}". ${HOST_RULE}`); process.exit(1); }
 const { tools } = require("./core/tools.js");
 const { checkArgs } = require("./core/args.js");
-const PORT = Number(set.app_port) || 9100, VERSION = "1.5.0";
+const PORT = Number(set.app_port) || 9100, VERSION = "1.6.0";
 const byName = new Map(tools.map((t) => [t.name.replace(/^tally_/, ""), t]));
 const allowed = (t) => (CONFIG.allowPush || !t.push) && (CONFIG.allowEdit || !t.edit);
 
@@ -81,13 +87,14 @@ const SETTINGS = {
   allow_posting: [(v) => typeof v === "boolean", (v) => { CONFIG.allowPush = v; }],
   allow_editing: [(v) => typeof v === "boolean", (v) => { CONFIG.allowEdit = v; }],
   default_company: [(v) => typeof v === "string" && v.length <= 200, (v) => { CONFIG.company = v; }],
-  tally_host: [(v) => typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/.test(v), (v) => { CONFIG.host = v; }],
+  tally_host: [(v) => typeof v === "string" && HOSTNAME.test(v), (v) => { CONFIG.host = v; }],
   tally_port: [(v) => Number.isInteger(v) && v > 0 && v < 65536 && v !== PORT, (v) => { CONFIG.port = v; }],
   seconds_to_wait_for_tally: [(v) => Number.isInteger(v) && v >= 10 && v <= 3600, (v) => { CONFIG.timeoutMs = v * 1000; }],
 };
 const settingsNow = () => ({ allow_posting: CONFIG.allowPush, allow_editing: CONFIG.allowEdit, default_company: CONFIG.company, tally_host: CONFIG.host, tally_port: CONFIG.port, seconds_to_wait_for_tally: CONFIG.timeoutMs / 1000 });
 function saveSettings(change) {
   for (const [k, v] of Object.entries(change)) if (!SETTINGS[k] || !SETTINGS[k][0](v)) throw new TallyError(`"${k}" is not a setting, or its value is not allowed.`);
+  if ("tally_host" in change && !hostAllowed(change.tally_host)) throw new TallyError(`"${change.tally_host}" was not saved. ${HOST_RULE}`);
   const file = path.join(HOME, "settings.json"), next = { ...set, ...change };
   try { fs.writeFileSync(`${file}.new`, JSON.stringify(next, null, 2) + "\n"); fs.renameSync(`${file}.new`, file); }
   catch (e) { throw new TallyError(`The settings could not be saved, so nothing was changed: ${e.message}`); }
@@ -161,6 +168,7 @@ server.on("error", (e) => {
 });
 server.requestTimeout = 0; // a large post can take minutes
 server.listen(PORT, "127.0.0.1", () => { console.log(`Tally Direct ${VERSION} is running at http://localhost:${PORT}\nTally: ${CONFIG.host}:${CONFIG.port}   Posting: ${CONFIG.allowPush ? "ON" : "off"}   Editing: ${CONFIG.allowPush && CONFIG.allowEdit ? "ON" : "off"}\nKeep this window open. Close it to stop.`);
+  if (!isLoopback(CONFIG.host)) console.warn(`\nWARNING: Tally is on another computer (${CONFIG.host}), approved in settings.json. Its data crosses the network without encryption: use this only on the office network, never over the internet.`);
   process.stdin.on("data", (d) => { if (/[\r\n]/.test(String(d))) openPage(""); }); // only once running, so a failed start still exits
   process.stdin.on("error", () => {}); // no console, as when run by another program
   openPage("It opens by itself. ");
