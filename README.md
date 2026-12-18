@@ -5,7 +5,7 @@ All necessary Plugins - Audit
 
 A single digital operating system for a Chartered Accountancy firm: management, audit, accounting, taxation, MIS, people, clients, documents, integrations and automation tools on one secure, well-designed platform.
 
-**Status:** architecture and product blueprint (Phases 1–3). No application code yet. Full-scale development starts once the decisions in [§ 6.5](docs/06-hosting-costs-roadmap.md#65-decisions-needed-from-you-before-phase-4-and-5-start) are taken.
+**Status:** architecture and product blueprint (Phases 1–3) and a clickable front-end prototype with fictitious sample data (Phase 4). No backend or real integration yet. Full-scale development starts once the decisions in [§ 6.5](docs/06-hosting-costs-roadmap.md#65-decisions-needed-from-you-before-phase-4-and-5-start) are taken.
 
 | # | Document | Covers |
 |---|---|---|
@@ -15,6 +15,11 @@ A single digital operating system for a Chartered Accountancy firm: management, 
 | 4 | [Integrations](docs/04-integrations.md) | Integration Hub, matrix for every system, Tally gateway design and review of the existing Tally Direct connector, Zoho, SAP, Microsoft 365 |
 | 5 | [AI and data masking](docs/05-ai-and-data-masking.md) | Where AI helps, the AI Gateway, metadata stripping, masking and automatic re-identification, traceability, testing |
 | 6 | [Hosting, costs and roadmap](docs/06-hosting-costs-roadmap.md) | GitHub strategy, environments by stage, cost estimates, phased roadmap, open decisions |
+| 7 | [Prototype](docs/07-prototype.md) | How to run the clickable prototype, what works and what is not real yet, roles, shortcuts, the AI masking demo |
+
+### Running the prototype
+
+Needs Node.js 20 or later. Run `npm install`, then `npm run dev`. Tests: `npm test`. Details in [docs/07-prototype.md](docs/07-prototype.md).
 
 ### Ground rules carried through every phase
 
