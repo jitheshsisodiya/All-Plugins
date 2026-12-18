@@ -1,7 +1,7 @@
 // FICTITIOUS SAMPLE DATA for the prototype only. No real clients, people or identifiers.
 // Production code reads from the API (see src/data/api.ts); nothing here ships to production.
 import type {
-  Activity, Approval, Client, Connector, DocItem, Engagement, GatewayDevice, GstReturn, Invoice, LeadLine,
+  Activity, Approval, Client, Connector, DocItem, Engagement, GstReturn, Invoice, LeadLine,
   Notification, Person, ReviewNote, Task, WorkingPaper,
 } from "./types";
 
@@ -172,14 +172,14 @@ export const approvals: Approval[] = [
 export const notifications: Notification[] = [
   { id: "n1", title: "Review note raised on D1", body: "Neha Das raised a note on supplier confirmations for Sharma Textiles.", at: "2026-12-18T09:12", read: false },
   { id: "n2", title: "GSTR-3B due in 2 days", body: "6 clients have not approved their November return summary.", at: "2026-12-18T08:00", read: false },
-  { id: "n3", title: "Example: Tally trial balance refreshed", body: "How a Sharma Textiles refresh will be reported once the Tally gateway is built. Nothing is connected in this prototype.", at: "2026-12-18T07:30", read: false },
+  { id: "n3", title: "Tally trial balance uploaded (sample)", body: "Neha Das uploaded the Sharma Textiles trial balance exported from TallyPrime. Try it on the client's Tally data tab.", at: "2026-12-18T07:30", read: false },
   { id: "n4", title: "Documents received", body: "Deccan Solar uploaded 3 of 5 requested items for November closing.", at: "2026-12-17T18:44", read: true },
   { id: "n5", title: "Budget alert", body: "Sahyadri statutory audit has used 110% of budgeted hours.", at: "2026-12-17T10:05", read: true },
 ];
 
 export const activity: Activity[] = [
   { id: "a1", at: "2026-12-18T09:12", who: "Neha Das", text: "raised a review note on D1 Supplier balance confirmations", clientId: "sharma-textiles-pvt-ltd", engagementId: "e-stx-sa" },
-  { id: "a2", at: "2026-12-18T07:30", who: "Tally gateway", text: "imported the trial balance for 1 Apr–30 Nov (sample)", clientId: "sharma-textiles-pvt-ltd", engagementId: "e-stx-sa" },
+  { id: "a2", at: "2026-12-18T07:30", who: "Neha Das", text: "uploaded the trial balance exported from TallyPrime for 1 Apr–30 Nov (sample)", clientId: "sharma-textiles-pvt-ltd", engagementId: "e-stx-sa" },
   { id: "a3", at: "2026-12-17T16:20", who: "Karthik Reddy", text: "uploaded 9 evidence files to B2 Sales sample testing", clientId: "sharma-textiles-pvt-ltd", engagementId: "e-stx-sa" },
   { id: "a4", at: "2026-12-16T12:02", who: "Ananya Mehta", text: "raised a high-priority note on C2 Inventory valuation", clientId: "sharma-textiles-pvt-ltd", engagementId: "e-stx-sa" },
   { id: "a5", at: "2026-12-15T11:40", who: "Rahul Sharma (client)", text: "approved the GSTR-1 summary for November", clientId: "sharma-textiles-pvt-ltd" },
@@ -195,7 +195,7 @@ export const invoices: Invoice[] = [
 ];
 
 export const documents: DocItem[] = [
-  { id: "d1", name: "Trial balance 1 Apr–30 Nov 2026.xlsx", folder: "FY 2025-26 / Statutory Audit / 02 Client data", size: "184 KB", by: "Tally gateway", at: "2026-12-18", version: 4 },
+  { id: "d1", name: "Trial balance 1 Apr–30 Nov 2026.xlsx", folder: "FY 2025-26 / Statutory Audit / 02 Client data", size: "184 KB", by: "Neha Das", at: "2026-12-18", version: 4 },
   { id: "d2", name: "Inventory valuation workings.xlsx", folder: "FY 2025-26 / Statutory Audit / 04 Working papers", size: "92 KB", by: "Neha Das", at: "2026-12-16", version: 3 },
   { id: "d3", name: "Supplier confirmations (21).pdf", folder: "FY 2025-26 / Statutory Audit / 05 Evidence", size: "6.2 MB", by: "Karthik Reddy", at: "2026-12-17", version: 1 },
   { id: "d4", name: "Engagement letter signed.pdf", folder: "FY 2025-26 / Statutory Audit / 01 Engagement", size: "412 KB", by: "Sneha Kapoor", at: "2026-06-04", version: 1 },
@@ -204,7 +204,7 @@ export const documents: DocItem[] = [
 ];
 
 export const connectors: Connector[] = [
-  { id: "tally", name: "TallyPrime gateway agent", category: "Accounting", method: "XML over HTTP via local agent, outbound WSS", location: "Local agent", access: "Read + write", status: "In development", release: "R2", note: "Built on your Tally Direct connector, which works locally today outside this platform." },
+  { id: "tally", name: "TallyPrime export upload", category: "Accounting", method: "Trial Balance exported from TallyPrime as XML or Excel, uploaded and read in the browser", location: "File", access: "Read", status: "In development", release: "R2", note: "Nothing is installed on any computer. The prototype reads the export on a client's Tally data tab; not yet checked against a real TallyPrime export." },
   { id: "zoho-books", name: "Zoho Books", category: "Accounting", method: "REST v3 + OAuth 2.0 (India DC)", location: "Cloud", access: "Read + write", status: "Not built", release: "R3", note: "Read-only custom role per client organisation." },
   { id: "zoho-analytics", name: "Zoho Analytics", category: "Reporting", method: "REST v2 + OAuth 2.0", location: "Cloud", access: "Read + write", status: "Not built", release: "R3", note: "Push normalised MIS datasets." },
   { id: "graph", name: "Microsoft 365 (Graph)", category: "Office", method: "REST + OAuth, change notifications", location: "Cloud", access: "Read + write", status: "Not built", release: "R3", note: "Mail filing, calendar, SharePoint co-authoring." },
@@ -213,14 +213,9 @@ export const connectors: Connector[] = [
   { id: "dynamics", name: "Dynamics 365 Business Central", category: "Accounting", method: "API v2.0 + OAuth", location: "Cloud", access: "Read + write", status: "Not built", release: "R5", note: "" },
   { id: "gsp", name: "GST Suvidha Provider", category: "Tax", method: "GSP REST APIs, taxpayer OTP consent", location: "Cloud", access: "Read", status: "Not built", release: "R5", note: "File-based 2B reconciliation comes first (R2)." },
   { id: "whatsapp", name: "WhatsApp Business Platform", category: "Messaging", method: "Cloud API + webhooks", location: "Cloud", access: "Read + write", status: "Not built", release: "R5", note: "Notifications and portal links only." },
-  { id: "esign", name: "E-signature and DSC signing", category: "Signing", method: "Aadhaar eSign / provider APIs; local PKCS#11 for DSC", location: "Local agent", access: "Read + write", status: "Not built", release: "R5", note: "" },
+  { id: "esign", name: "E-signature and DSC signing", category: "Signing", method: "Aadhaar eSign and signing-provider APIs", location: "Cloud", access: "Read + write", status: "Not built", release: "R5", note: "Signing with a DSC on a USB token needs software on the signer's computer, so it is left out under the no-install decision; use cloud signing instead." },
 ];
 
-export const gatewayDevices: GatewayDevice[] = [
-  { id: "gw1", name: "OFFICE-TALLY-01", site: "Firm office · bookkeeping desk", companies: ["Deccan Solar Systems Pvt Ltd", "Meridian Edutech LLP", "Konark Steel Traders"], mode: "Read + approved writes", lastSeen: "2026-12-18T09:20", online: true },
-  { id: "gw2", name: "STX-ACCOUNTS-PC", site: "Client site · Sharma Textiles, Surat", companies: ["Sharma Textiles Pvt Ltd"], mode: "Read only", lastSeen: "2026-12-18T07:31", online: true },
-  { id: "gw3", name: "SAC-FIN-SERVER", site: "Client site · Sahyadri, Pune", companies: ["Sahyadri Auto Components Pvt Ltd"], mode: "Read only", lastSeen: "2026-12-16T19:02", online: false },
-];
 
 // Firm-level series for the management dashboard (FY 2026-27, April to November).
 export const months = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];

@@ -193,7 +193,7 @@ flowchart BT
 | Identity, MFA, RBAC with client-level scoping | Audit module, full lifecycle | Advisory data rooms | Native mobile apps |
 | Admin Control Centre | GST reconciliation tool (file-based first) | SAP and Dynamics API connectors | Building your own OCR engine |
 | CRM, client groups, contacts, registrations | MIS report generator | WhatsApp Business messaging | Multi-firm SaaS (decide early if it is a goal) |
-| Engagements, tasks, recurrence, compliance calendar | Tally gateway (read) and TB import/mapping | GSP API integration | Automated filing without human approval (never) |
+| Engagements, tasks, recurrence, compliance calendar | TallyPrime export upload and TB import/mapping (no installs) | GSP API integration | Automated filing without human approval (never) |
 | Timesheets and utilisation | Automation engine v1 | E-sign integration | |
 | Documents: folders, versions, access control | Client portal with document requests | Client health score | |
 | Management dashboard v1 | AI gateway with masking, first AI features | Email-to-platform filing | |

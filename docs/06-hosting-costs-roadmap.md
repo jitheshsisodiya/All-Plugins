@@ -93,7 +93,6 @@ Indicative monthly figures, **to be confirmed in the Azure pricing calculator fo
 | WhatsApp Business messages (R5) | Per message, by category; small at notification volumes |
 | E-sign (R5) | Per signature |
 | Third-party VAPT | One-time before go-live, then annually; typically ₹1.5–5 lakh per test depending on scope |
-| Code-signing certificate for the Tally agent | ~₹20,000–40,000/year |
 | Cyber insurance | Recommended; quoted |
 
 **Ways to cut cost without cutting safety:** stay on Burstable PostgreSQL until real load needs more; scale tools to zero; cap log ingestion; tier old documents to cool and archive storage; buy 1-year reserved capacity for the database once usage is stable (typically a sizeable discount).
@@ -118,7 +117,7 @@ gantt
   Timesheets, DMS, dashboard v1, admin     :         r1b, after f1, 56d
   section Release 2: Clients & data
   Billing, client portal, document requests:         r2, after r1, 56d
-  Tally gateway (read), file imports, automation v1 : r2b, after r1, 56d
+  Tally export upload, file imports, automation v1 : r2b, after r1, 56d
   section Release 3: Departments
   Audit module, UDIN, archive              :         r3, after r2, 70d
   GST recon, tax trackers, MIS, Zoho, Graph:         r3b, after r2, 70d
@@ -133,9 +132,9 @@ gantt
 |---|---|---|
 | **Foundations** | Monorepo, CI/CD, environments, design tokens and core components, Entra sign-in, MFA, roles and scoping, RLS, audit log, notifications, Admin Control Centre (users, roles, departments) | Permission test suite green for every role; staging deployed by pipeline; restore from backup tested |
 | **R1: Practice core** | CRM (groups, entities, contacts, registrations), engagements and templates, tasks and recurrence, compliance calendar with due-date overrides, timesheets and utilisation, DMS (folders, versions, access), Home and Management dashboard v1 | One department (e.g. GST) runs its monthly cycle in the platform instead of Excel |
-| **R2: Clients & data** | Billing (proposals, invoices, receipts, ageing, WIP), client portal and document requests, Tally gateway agent (read) with device enrolment, TB/GSTR-2B/bank file imports, account mapping, automation engine v1 (triggers, conditions, reminders, escalations, approvals) | Clients upload through the portal; trial balances flow from Tally without re-keying; recurring tasks generate themselves |
+| **R2: Clients & data** | Billing (proposals, invoices, receipts, ageing, WIP), client portal and document requests, TallyPrime export upload (trial balance as XML or Excel first, nothing installed), GSTR-2B/bank file imports, account mapping, automation engine v1 (triggers, conditions, reminders, escalations, approvals) | Clients upload through the portal; trial balances come from uploaded Tally exports without re-keying; recurring tasks generate themselves |
 | **R3: Departments** | Audit module end to end (acceptance → planning → working papers → review → sign-off → UDIN → archive), Quality & Risk (independence, audit ceiling, DSC register), GST reconciliation tool, ITR/TDS/ROC trackers, MIS report generator, Zoho Books / Analytics, Microsoft Graph | One full audit season file completed and archived in the platform |
-| **R4: AI & writes** | AI gateway with metadata stripping, masking, re-identification and leak scan; document classification; invoice and bank statement extraction; observation and email drafting; anomaly explanations; Tally writes through approved jobs; SAP Tier 1 extract templates | Masking test gates green; AI drafts reviewed and accepted in real work; posting to Tally only through approvals |
+| **R4: AI & writes** | AI gateway with metadata stripping, masking, re-identification and leak scan; document classification; invoice and bank statement extraction; observation and email drafting; anomaly explanations; more TallyPrime exports (Day Book, ledger vouchers); SAP Tier 1 extract templates | Masking test gates green; AI drafts reviewed and accepted in real work; no posting to Tally from the platform |
 | **R5: Extensions** | Advisory projects and data rooms, appraisals, articleship and CPE, knowledge search, GSP partner, WhatsApp, e-signature and local DSC signing, Business Central / SAP API connectors | Driven by measured demand |
 
 **Continuous across all releases:** automated tests on business logic, accessibility checks, performance budgets, updated docs and runbooks, a quarterly restore drill, and dependency updates.
@@ -151,5 +150,5 @@ gantt
 | 3 | Which department pilots first | GST or Direct Tax: high volume, clear deadlines, quick visible wins |
 | 4 | Store client portal credentials (GST, IT, MCA) in a vault, or not at all | Only with the vault design (reveal on demand, reason required, full log); otherwise do not store |
 | 5 | Default AI policy for existing clients | "AI allowed (masked)" for internal drafting, with an opt-out list; prohibited for clients whose engagement letters restrict it |
-| 6 | Bring Tally Direct into this repository as the gateway agent | Yes, under `agents/tally-gateway/`, with the fixes in [Integrations § 4.3](04-integrations.md#review-of-your-tally-direct-connector). **Decided 18 Dec 2026: imported unchanged, with tests added. Fixes 2–8 still to do.** |
+| 6 | Bring Tally Direct into this repository as the gateway agent | Imported under `agents/tally-gateway/` with tests, and fixes 2–6 done (18 Dec 2026). **Then decided 18 Dec 2026: nothing is installed on desktops, so Tally data comes from uploaded TallyPrime exports ([Integrations § 4.3](04-integrations.md#decided-upload-tallyprime-exports-install-nothing)).** Tally Direct stays a standalone local tool; fixes 7–8 are on hold. |
 | 7 | Build team | 2–3 developers (one strong in Python/data, one frontend, one full-stack) + part-time designer |

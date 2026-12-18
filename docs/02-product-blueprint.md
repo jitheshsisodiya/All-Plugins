@@ -177,7 +177,7 @@ All dashboards share global filters: **financial year, period, department, partn
 | **Client Admin** | Client's CFO / owner | Their own entities in the client portal; manages their client users |
 | **Client User** | Client's accountant | Assigned requests and documents for their entity |
 | **External Reviewer** | Peer reviewer, regulator inspection | Time-boxed, read-only access to specific engagements, fully logged |
-| **Service Account** | Integrations, tools, gateway agents | Narrow machine permissions; never interactive |
+| **Service Account** | Integrations and tools | Narrow machine permissions; never interactive |
 
 ### Permission model: four layers, all of which must allow access
 

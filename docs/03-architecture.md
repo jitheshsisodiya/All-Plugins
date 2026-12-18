@@ -34,7 +34,7 @@
 | **Hosting** | Containers on **Azure Container Apps**, Azure Database for PostgreSQL Flexible Server, Key Vault, all in an India region | Pay-per-use containers that scale to zero for tools; managed Postgres with point-in-time restore; same tenant as Microsoft 365 and Entra | AWS Mumbai (ECS Fargate + RDS + S3), DigitalOcean Bangalore (cheapest, fewer compliance features). All work, because everything is containers + Postgres + S3-compatible. |
 | **Observability** | OpenTelemetry → Azure Monitor / Application Insights; Sentry optional for frontend errors | Vendor-neutral instrumentation | Grafana stack (self-run) |
 | **CI/CD** | GitHub Actions with OIDC federation to Azure (no stored cloud passwords), Dependabot, CodeQL, secret scanning | Native to where the code lives | – |
-| **Local Tally agent** | Node.js (evolved from your existing **Tally Direct**) | Already built, zero dependencies, proven against Tally's XML interface | Rewrite in Python or Go (not needed) |
+| **Tally data** | Upload of TallyPrime exports (Trial Balance XML first), read in the browser for the preview and again on the server before it is saved | Nothing installed on staff or client computers (decided 18 Dec 2026); reuses Tally Direct's parsing rules | A local agent next to Tally (set aside: needs an install) |
 
 ---
 
@@ -58,7 +58,6 @@ flowchart TB
     BEAT[Scheduler · Celery Beat]
     AIG[AI Gateway<br/>masking · policy · audit]
     INTH[Integration Hub<br/>connectors · sync jobs]
-    GWH[Gateway Hub<br/>WebSocket endpoint for agents]
     TOOLS[Independent Tools<br/>Container Apps jobs / services]
   end
 
@@ -78,9 +77,9 @@ flowchart TB
     MAIL[Email / WhatsApp]
   end
 
-  subgraph Premises["Firm office or client site"]
-    AGENT[Tally Gateway Agent<br/>outbound only]
-    TALLY[TallyPrime<br/>localhost:9000]
+  subgraph Premises["Firm office or client site (nothing installed)"]
+    TALLY[TallyPrime]
+    EXPORT[Exported report<br/>Trial Balance XML]
   end
 
   STAFF --> WAF
@@ -106,13 +105,12 @@ flowchart TB
   WRK --> MAIL
   API --> TOOLS
   TOOLS --> PG
-  AGENT -- "WSS 443, outbound,<br/>device certificate" --> GWH
-  GWH --> INTH
-  AGENT --> TALLY
+  TALLY -- "a person exports" --> EXPORT
+  EXPORT -- "uploaded in the browser" --> STAFF
 ```
 
 Key points:
-- **No inbound connection to any office or client network.** The Tally agent dials out; nothing on premises is exposed.
+- **Nothing installed and no connection to any office or client network.** Tally data arrives as exports that a person uploads; no Tally port is reached from outside.
 - **Only the AI gateway talks to the LLM provider**, and only with masked payloads.
 - Database, Redis, storage and Key Vault are on a **private network**, with no public endpoints.
 
@@ -136,10 +134,9 @@ Key points:
 │           ├── integrations/# hub + connectors/{tally, zoho_books, zoho_analytics, graph, gsp, ...}
 │           └── ai/          # gateway client, masking, prompts, provenance
 ├── services/
-│   ├── ai-gateway/          # separately deployable if needed (starts inside api)
-│   └── gateway-hub/         # WebSocket endpoint for Tally agents
+│   └── ai-gateway/          # separately deployable if needed (starts inside api)
 ├── agents/
-│   └── tally-gateway/       # evolved from Tally Direct (Node)
+│   └── tally-gateway/       # Tally Direct, a standalone local tool; not part of the platform
 ├── tools/                   # independently deployable tools (each with a manifest)
 │   ├── gst-2b-recon/  bank-statement-ocr/  tb-analyser/  audit-sampling/ ...
 ├── packages/
@@ -187,7 +184,7 @@ Key points:
 | `dms` | folders, documents, document_versions, tags, document_links, shares, retention_policies, legal_holds |
 | `people` | employees, leave, attendance, appraisals, cpe_records, articleship_records, announcements |
 | `quality` | independence_declarations, conflict_checks, audit_ceiling_counts, eqcr_reviews, dsc_register, dsc_movements |
-| `integration` | connections, credential_refs (pointers to Key Vault, never the secret), sync_jobs, sync_logs, gateway_devices |
+| `integration` | connections, credential_refs (pointers to Key Vault, never the secret), sync_jobs, sync_logs, tally_imports (file fingerprint, as-at date, rows, acknowledgement) |
 | `automation` | workflows, workflow_versions, triggers, runs, run_steps, approvals |
 | `ai` | ai_requests (masked payload refs, model, prompt version), masking_reports, outputs, feedback |
 | `platform` | audit_log (append-only, hash-chained), notifications, outbox_events, settings |
@@ -306,7 +303,7 @@ steps:
 | **Data protection** | TLS 1.2+ everywhere; encryption at rest on database, storage and backups; envelope encryption for the most sensitive fields; signed, short-lived download URLs; immutable storage for archived engagement files |
 | **Application security** | OWASP ASVS Level 2 as the checklist; CSRF protection on cookie sessions; strict Content Security Policy; input validation by schema; parameterised queries only (ORM); file uploads scanned for malware and type-checked; no client data in URLs, logs or error messages |
 | **Secrets** | Key Vault only; workloads authenticate with managed identities; GitHub Actions deploys through OIDC federation, so there are no cloud passwords in GitHub; secret scanning with push protection on the repository |
-| **Integrations** | Credentials per connection in Key Vault, referenced by ID; least-privilege scopes; Tally agents authenticate with per-device certificates and can be revoked instantly |
+| **Integrations** | Credentials per connection in Key Vault, referenced by ID; least-privilege scopes; Tally exports are uploaded files, checked for type, size, malware and duplicates like any upload |
 | **AI** | Only through the AI gateway, with masking, per-client AI policy, and logging of masked payloads only (see [AI & masking](05-ai-and-data-masking.md)) |
 | **Monitoring** | Alerts on failed logins, permission-denied spikes, mass downloads, break-glass use, unusual export volume |
 | **Backups and DR** | PostgreSQL point-in-time restore (up to 35 days) plus geo-redundant backups to a second India region; storage versioning and soft delete; **target RPO 15 minutes, RTO 4 hours**; restore drill every quarter |
@@ -318,7 +315,7 @@ steps:
 
 - OpenTelemetry traces across web → API → worker → integration, with a request ID shown to the user on any error.
 - Structured JSON logs with **redaction middleware** (PAN, GSTIN, Aadhaar, emails, phone numbers and amounts removed before logs leave the process).
-- Dashboards: API latency and errors, job queue depth, sync health per connector, gateway agent online status, AI usage and cost.
+- Dashboards: API latency and errors, job queue depth, sync health per connector, file imports refused or acknowledged, AI usage and cost.
 - Uptime checks on the public endpoints; alerts to email and Teams.
 
 ---
