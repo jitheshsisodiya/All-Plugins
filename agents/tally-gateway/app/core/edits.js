@@ -1,9 +1,9 @@
 "use strict";
 // Bulk edits to existing vouchers: preview, one trial voucher, then the rest in small batches.
-const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const T = require("./tally.js");
+const V = require("./vault.js");
 const { CONFIG, TallyError, esc, drPaise, drcr, childText, findAll, fromTallyDate } = T;
 
 const MAX = 1000, BATCH = 25, MINUTES = 60;
@@ -470,9 +470,8 @@ module.exports = ({ S, READ, norm, pickCompany, findName, needPush, inPaise }) =
             if (d.length || (!shifts && v.alter !== it.alter)) throw new TallyError(`Voucher id ${it.id} was changed in Tally after the preview${d.length ? ` (${d.join(", ")})` : ""}. Prepare the edit again.`);
           }
           if (trial) {
-            fs.mkdirSync(CONFIG.backupDir, { recursive: true });
-            job.file = path.join(CONFIG.backupDir, `${T.today()} edit ${job.edit_id}.json`);
-            fs.writeFileSync(job.file, JSON.stringify({ edit_id: job.edit_id, kind: job.kind, company: job.company, made: new Date().toISOString(), items: job.items.map(({ alter, ...i }) => i) }, null, 1), { flag: "wx" });
+            job.file = V.fileFor(T.today(), job.edit_id); // encrypted: it holds full copies of the vouchers
+            await V.writeBackup(job.file, job.edit_id, { edit_id: job.edit_id, kind: job.kind, company: job.company, made: new Date().toISOString(), items: job.items.map(({ alter, ...i }) => i) });
           }
         } catch (e) { job.state = back; throw new TallyError(`Nothing was changed in this step. ${e.message}`); }
         let stop = false;
@@ -518,15 +517,14 @@ module.exports = ({ S, READ, norm, pickCompany, findName, needPush, inPaise }) =
       description: "Recent bulk edits made from this PC, newest first, with the edit_id to pass to tally_prepare_undo.",
       schema: { company: S("Only this company.") },
       run: async (a) => {
-        let files = []; try { files = fs.readdirSync(CONFIG.backupDir).filter((f) => / edit [0-9a-f]{8}\.json$/.test(f)); } catch { /* none yet */ }
-        const recent = files.map((f) => ({ f, t: fs.statSync(path.join(CONFIG.backupDir, f)).mtimeMs })).sort((x, y) => y.t - x.t).slice(0, 30), edits = [];
-        for (const { f } of recent) try {
-          const b = JSON.parse(fs.readFileSync(path.join(CONFIG.backupDir, f), "utf8"));
+        const recent = V.listBackups().slice(0, 30), edits = [], unreadable = [];
+        for (const { file } of recent) try {
+          let b; try { b = await V.readBackup(file); } catch (e) { unreadable.push(e.message); continue; }
           if (a.company && norm(a.company) !== norm(b.company)) continue;
           const what = new Set(b.items.flatMap((i) => Object.keys(i.change))), names = { blocks: "credit period or cost centre", lines: "ledgers or amounts", reference_date: "reference date", type: "voucher type" };
           edits.push({ edit_id: b.edit_id, company: b.company, made: b.made, kind: b.kind === "undo" ? "undo" : "edit", vouchers_planned: b.items.length, changed: [...what].map((k) => names[k] || k) });
         } catch { /* unreadable file */ }
-        return { edits, folder: CONFIG.backupDir };
+        return { edits, folder: CONFIG.backupDir, ...(unreadable.length ? { unreadable } : {}) };
       },
     },
     {
@@ -536,9 +534,9 @@ module.exports = ({ S, READ, norm, pickCompany, findName, needPush, inPaise }) =
       run: async (a) => {
         needEdit();
         if (!/^[0-9a-f]{8}$/.test(a.edit_id)) throw new TallyError("That is not a valid edit_id.");
-        let file; try { file = fs.readdirSync(CONFIG.backupDir).find((f) => f.endsWith(` edit ${a.edit_id}.json`)); } catch { /* no folder yet */ }
-        if (!file) throw new TallyError(`No backup for edit ${a.edit_id} in ${CONFIG.backupDir}.`);
-        const b = JSON.parse(fs.readFileSync(path.join(CONFIG.backupDir, file), "utf8")), company = await pickCompany(b.company, { mustName: true });
+        const where = V.findBackup(a.edit_id);
+        if (!where) throw new TallyError(`No backup for edit ${a.edit_id} in ${CONFIG.backupDir}.`);
+        const file = path.basename(where), b = await V.readBackup(where), company = await pickCompany(b.company, { mustName: true });
         const full = await loadFull(company, refsOf(b.items)), now = readAll(full);
         const picked = [], skipped = []; let same = 0;
         for (const it of b.items) {
@@ -546,7 +544,7 @@ module.exports = ({ S, READ, norm, pickCompany, findName, needPush, inPaise }) =
           const name = `${it.before.date} ${it.before.type} ${it.before.number} (id ${it.id})`;
           if (!it.original_lines) { skipped.push(`${name}: edited with an older version of this connector; reverse it in Tally.`); continue; }
           if (v && !differences(it.before, state(v), opt).length && (!it.change.blocks || matches(it.original_blocks))) { same++; continue; }
-          if (it.change.cancel) { skipped.push(`${name}: cancelled, which cannot be undone here. Its original lines are in ${file}.`); continue; }
+          if (it.change.cancel) { skipped.push(`${name}: cancelled, which cannot be undone here. Its original lines are in the encrypted backup ${file}; README.txt says how to read it.`); continue; }
           if (!v || differences(it.after, state(v), opt).length || (it.change.blocks && !matches(it.change.blocks))) { skipped.push(`${it.before.date} ${it.before.type} ${it.before.number} (id ${it.id}): not as the edit left it; fix it in Tally.`); continue; }
           const change = {};
           for (const k of ["date", "narration", "reference", "reference_date", "type", "number", "party"]) if (it.change[k] !== undefined) change[k] = it.before[k];

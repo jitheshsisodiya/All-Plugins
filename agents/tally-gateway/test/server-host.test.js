@@ -15,7 +15,7 @@ async function start(extra) {
   const port = await freePort();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "tally-direct-host-")); homes.push(home);
   fs.writeFileSync(path.join(home, "settings.json"), JSON.stringify({ tally_host: "localhost", tally_port: 9, app_port: port, allow_posting: false, allow_editing: false, seconds_to_wait_for_tally: 10, ...extra }));
-  const child = spawn(process.execPath, [path.join(__dirname, "..", "app", "server.js")], { env: { ...process.env, TALLY_DIRECT_HOME: home, NO_OPEN: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "app", "server.js")], { env: { ...process.env, TALLY_DIRECT_HOME: home, TALLY_BACKUP_DIR: path.join(home, "backups"), TALLY_EXPORT_DIR: path.join(home, "exports"), NO_OPEN: "1" }, stdio: ["pipe", "pipe", "pipe"] });
   let output = "";
   child.stdout.on("data", (d) => { output += d; });
   child.stderr.on("data", (d) => { output += d; });
@@ -65,4 +65,19 @@ test("the page cannot move Tally to another computer", async () => {
     const approve = await fetch(`${base}/api/settings`, { method: "POST", headers: { "Content-Type": "application/json", "X-Tally-Direct": "page", Cookie: cookie, Origin: base }, body: JSON.stringify({ approved_remote_tally_host: "192.168.1.20" }) });
     assert.equal(approve.status, 400, "the approval cannot be set from the page");
   } finally { s.child.kill(); }
+});
+
+test("on start, older plain backups are encrypted", async () => {
+  const port = await freePort();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "tally-direct-host-")); homes.push(home);
+  const backups = path.join(home, "backups"); fs.mkdirSync(backups);
+  fs.writeFileSync(path.join(backups, "2026-10-01 edit 0000abcd.json"), JSON.stringify({ edit_id: "0000abcd", kind: "edit", company: "Demo", made: "2026-10-01T00:00:00Z", items: [] }));
+  fs.writeFileSync(path.join(home, "settings.json"), JSON.stringify({ tally_host: "localhost", tally_port: 9, app_port: port }));
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "app", "server.js")], { env: { ...process.env, TALLY_DIRECT_HOME: home, TALLY_BACKUP_DIR: backups, NO_OPEN: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  let output = ""; child.stdout.on("data", (d) => { output += d; }); child.stderr.on("data", (d) => { output += d; });
+  try {
+    for (let i = 0; i < 100 && !/Encrypted 1 edit backup/.test(output); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.match(output, /Encrypted 1 edit backup/);
+    assert.deepEqual(fs.readdirSync(backups).sort(), ["2026-10-01 edit 0000abcd.tdbak", "backup-key.dat"]);
+  } finally { child.kill(); }
 });

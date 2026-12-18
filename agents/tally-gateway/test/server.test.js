@@ -31,7 +31,7 @@ test.before(async () => {
   const tally = await freePort(); // nothing listens there
   home = fs.mkdtempSync(path.join(os.tmpdir(), "tally-direct-"));
   fs.writeFileSync(path.join(home, "settings.json"), JSON.stringify({ tally_host: "localhost", tally_port: tally, app_port: port, default_company: "", allow_posting: false, allow_editing: false, seconds_to_wait_for_tally: 10 }));
-  child = spawn(process.execPath, [path.join(__dirname, "..", "app", "server.js")], { env: { ...process.env, TALLY_DIRECT_HOME: home, NO_OPEN: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  child = spawn(process.execPath, [path.join(__dirname, "..", "app", "server.js")], { env: { ...process.env, TALLY_DIRECT_HOME: home, TALLY_BACKUP_DIR: path.join(home, "backups"), TALLY_EXPORT_DIR: path.join(home, "exports"), NO_OPEN: "1" }, stdio: ["pipe", "pipe", "pipe"] });
   child.stdout.on("data", (d) => { output += d; });
   child.stderr.on("data", (d) => { output += d; });
   await waitFor(() => links().length, "the server to start");

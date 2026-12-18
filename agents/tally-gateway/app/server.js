@@ -24,7 +24,7 @@ if (CONFIG.approvedRemoteHost && (!HOSTNAME.test(CONFIG.approvedRemoteHost) || i
 if (!hostAllowed(CONFIG.host)) { console.error(`settings.json has tally_host "${CONFIG.host}". ${HOST_RULE}`); process.exit(1); }
 const { tools } = require("./core/tools.js");
 const { checkArgs } = require("./core/args.js");
-const PORT = Number(set.app_port) || 9100, VERSION = "1.6.0";
+const PORT = Number(set.app_port) || 9100, VERSION = "1.7.0";
 const byName = new Map(tools.map((t) => [t.name.replace(/^tally_/, ""), t]));
 const allowed = (t) => (CONFIG.allowPush || !t.push) && (CONFIG.allowEdit || !t.edit);
 
@@ -172,4 +172,8 @@ server.listen(PORT, "127.0.0.1", () => { console.log(`Tally Direct ${VERSION} is
   process.stdin.on("data", (d) => { if (/[\r\n]/.test(String(d))) openPage(""); }); // only once running, so a failed start still exits
   process.stdin.on("error", () => {}); // no console, as when run by another program
   openPage("It opens by itself. ");
+  require("./core/vault.js").encryptOldBackups().then(({ encrypted, failed }) => {
+    if (encrypted) console.log(`\nEncrypted ${encrypted} edit backup(s) made by an older version.`);
+    if (failed.length) console.warn(`\nCould not encrypt ${failed.length} older edit backup(s); they are still in plain text:\n  ${failed.join("\n  ")}`);
+  }, (e) => console.warn(`\nOlder edit backups were not encrypted: ${e.message}`));
 });

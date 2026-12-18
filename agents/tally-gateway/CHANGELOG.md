@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0
+- **Security: edit backups are encrypted.** They hold full copies of client vouchers and were plain JSON. Each backup is now compressed and encrypted with AES-256-GCM, bound to its edit_id so one file cannot stand in for another, and saved as `<date> edit <id>.tdbak`.
+- The key sits beside the backups in `backup-key.dat`. On Windows it is protected by DPAPI for the Windows user running Tally Direct, so other users of the same computer, or anyone who copies the folder, cannot read the backups. Elsewhere it relies on file permissions (0600).
+- If the key cannot be protected, no backup is made and the edit does not start.
+- Backups from older versions are still read for Past edits and undo, and are encrypted when Tally Direct starts. A plain file is deleted only after its encrypted copy has been read back and matches it.
+- `app/read-backup.js` prints a backup for the same Windows user, for checking by hand.
+- Excel exports in `Downloads\Tally Reports` are not encrypted: they are meant to be opened.
+
 ## 1.6.0
 - **Security: Tally Direct talks only to Tally on this computer.** Before, Settings could point it at any computer, and Tally's connection has no password or encryption, so the books would cross the network in clear text. Now `tally_host` must be `localhost` (or `127.x.x.x`) unless an administrator names one other computer in `settings.json` as `approved_remote_tally_host`. The page cannot set that approval.
 - The check is made at start-up (Tally Direct will not start with an unapproved host), when saving Settings, and before every request to Tally.

@@ -1,4 +1,4 @@
-TALLY DIRECT 1.6.0
+TALLY DIRECT 1.7.0
 A page and an API on your own PC that talk straight to Tally. No AI and no internet.
 
 START
@@ -31,9 +31,17 @@ EDITING ENTRIES ALREADY PASSED
 - Nothing reaches Tally until you press Review changes and then Change. One voucher is
   changed first so you can check it in Tally, then the rest.
 - "Past edits" can undo an earlier edit in Tally.
-Backups for this are kept in your user folder, "Tally Connector Backups". Keep them private.
-Take a Tally backup first as well. Cost centres must be switched on in the company (F11)
+Backups for this are kept in your user folder, "Tally Connector Backups". They are encrypted:
+only your Windows account on this computer can read them, through "Past edits" or the steps
+below. backup-key.dat in that folder unlocks them; do not delete it. If your Windows account
+is removed or its password is reset by an administrator, these backups can no longer be
+read, so always take a Tally backup first as well. Cost centres must be switched on in the company (F11)
 and in the ledger's master.
+
+READING A BACKUP BY HAND
+Open Command Prompt in the Tally Direct folder, as the same Windows user, and run
+  node app\read-backup.js "C:\Users\<you>\Tally Connector Backups\<date> edit <id>.tdbak" > backup.json
+backup.json then holds the vouchers in plain text: delete it when you are done.
 
 TALLY ON ANOTHER COMPUTER
 Tally Direct talks only to Tally on this computer (localhost), because Tally's
@@ -49,7 +57,8 @@ Close the black window, extract this version to a new folder and start it. Turn 
 and editing again in Settings. From 1.5.0 the page no longer opens by typing
 http://localhost:9100: use the link from the black window (press Enter there).
 From 1.6.0, if Tally is on another computer, approve it as described above, or
-Tally Direct will not start. Copy your old api-key.txt across only if Excel or another
+Tally Direct will not start.
+From 1.7.0, edit backups made by older versions are encrypted when Tally Direct starts. Copy your old api-key.txt across only if Excel or another
 program uses the API.
 
 USING THE API FROM OTHER PROGRAMS
