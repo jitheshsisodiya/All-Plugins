@@ -64,39 +64,99 @@ export async function request(base: string, path: string, init: RequestInit & { 
 // ---- Answer checks ---------------------------------------------------------------------------
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) ? v : null);
 function bad(what: string): never {
   throw new PlatformError(`The platform server's answer about ${what} was not in the expected form.`, "unexpected");
 }
 
-export interface ZohoStatus {
-  configured: boolean;
-  missing: string[];
+export interface ZohoLogin {
+  id: string;
   dataCentre: string;
-  connected: boolean;
-  connection: { dataCentre: string; scope: string; connectedBy: string; connectedAt: string } | null;
+  connectedBy: string;
+  connectedAt: string;
+  via: "staff" | "invite";
+  inviteClient: { id: string; name: string } | null;
+  organisations: { id: string; name: string }[];
 }
+export interface ZohoStatus { configured: boolean; missing: string[]; dataCentre: string; logins: ZohoLogin[]; openInvites: number }
+
+const CONN_ID = /^[0-9a-f]{1,32}$/;
+const clientRef = (v: unknown) => (isObj(v) && str(v.id) && str(v.name) ? { id: v.id as string, name: v.name as string } : null);
 
 export function parseStatus(v: unknown): ZohoStatus {
-  if (!isObj(v) || typeof v.configured !== "boolean" || typeof v.connected !== "boolean" || !Array.isArray(v.missing)) bad("the Zoho Books connection");
-  const c = v.connection;
-  let connection: ZohoStatus["connection"] = null;
-  if (v.connected) {
-    if (!isObj(c)) bad("the Zoho Books connection");
-    connection = { dataCentre: str(c.data_centre) ?? "", scope: str(c.scope) ?? "", connectedBy: str(c.connected_by) ?? "", connectedAt: str(c.connected_at) ?? "" };
-  }
-  return { configured: v.configured, connected: v.connected, missing: v.missing.filter((m): m is string => typeof m === "string"), dataCentre: str(v.data_centre) ?? "", connection };
+  if (!isObj(v) || typeof v.configured !== "boolean" || !Array.isArray(v.missing) || !Array.isArray(v.connections)) bad("the Zoho Books connection");
+  const logins = v.connections.map((c): ZohoLogin => {
+    if (!isObj(c) || !str(c.id) || !CONN_ID.test(c.id as string)) bad("the Zoho Books connection");
+    const orgs = Array.isArray(c.organisations) ? c.organisations.filter(isObj) : [];
+    return {
+      id: c.id as string, dataCentre: str(c.data_centre) ?? "", connectedBy: str(c.connected_by) ?? "", connectedAt: str(c.connected_at) ?? "",
+      via: c.via === "invite" ? "invite" : "staff", inviteClient: clientRef(c.invite_client),
+      organisations: orgs.map((o) => ({ id: str(o.organization_id) ?? "", name: str(o.name) ?? "" })),
+    };
+  });
+  return { configured: v.configured, missing: v.missing.filter((m): m is string => typeof m === "string"), dataCentre: str(v.data_centre) ?? "", logins, openInvites: int(v.open_invites) ?? 0 };
 }
 
-export interface ZohoOrganisation { id: string; name: string; isDefault: boolean; currency: string | null }
+export interface ZohoOrgLink { clientId: string; clientName: string; linkedBy: string; linkedAt: string }
+export interface ZohoOrganisation { id: string; name: string; currency: string | null; logins: string[]; link: ZohoOrgLink | null; suggestedClient: { id: string; name: string } | null }
+export interface ZohoProblem { loginId: string; connectedBy: string; message: string }
 
-export function parseOrganisations(v: unknown): ZohoOrganisation[] {
+const ORG_ID = /^[0-9]{1,30}$/;
+
+export function parseOrganisations(v: unknown): { organisations: ZohoOrganisation[]; problems: ZohoProblem[] } {
   if (!isObj(v) || !Array.isArray(v.organizations)) bad("organisations");
-  return v.organizations.map((o) => {
-    if (!isObj(o) || !str(o.organization_id) || !/^[0-9]{1,30}$/.test(o.organization_id as string)) bad("organisations");
-    return { id: o.organization_id as string, name: str(o.name) ?? "(no name)", isDefault: o.is_default_org === true, currency: str(o.currency_code) };
+  const organisations = v.organizations.map((o): ZohoOrganisation => {
+    if (!isObj(o) || !str(o.organization_id) || !ORG_ID.test(o.organization_id as string)) bad("organisations");
+    const l = o.link;
+    return {
+      id: o.organization_id as string, name: str(o.name) ?? "(no name)", currency: str(o.currency_code),
+      logins: strings(o.connections),
+      link: isObj(l) && str(l.client_id) ? { clientId: l.client_id as string, clientName: str(l.client_name) ?? "", linkedBy: str(l.linked_by) ?? "", linkedAt: str(l.linked_at) ?? "" } : null,
+      suggestedClient: clientRef(o.suggested_client),
+    };
   });
+  const problems = (Array.isArray(v.problems) ? v.problems : []).filter(isObj).map((p) => ({ loginId: str(p.connection_id) ?? "", connectedBy: str(p.connected_by) ?? "", message: str(p.message) ?? "" }));
+  return { organisations, problems };
+}
+
+export interface ZohoClientOrg { id: string; name: string; linkedBy: string; linkedAt: string }
+
+export function parseClientOrganisations(v: unknown): ZohoClientOrg[] {
+  if (!isObj(v) || !Array.isArray(v.organizations)) bad("the client's organisations");
+  return v.organizations.map((o) => {
+    if (!isObj(o) || !str(o.organization_id) || !ORG_ID.test(o.organization_id as string)) bad("the client's organisations");
+    return { id: o.organization_id as string, name: str(o.organization_name) ?? "", linkedBy: str(o.linked_by) ?? "", linkedAt: str(o.linked_at) ?? "" };
+  });
+}
+
+export type InviteState = "open" | "used" | "expired" | "cancelled";
+export interface ZohoInvite { id: string; clientId: string; clientName: string; createdBy: string; createdAt: string; expiresAt: number; state: InviteState }
+
+function parseInvite(i: unknown): ZohoInvite {
+  if (!isObj(i) || !str(i.id) || !/^[0-9a-f]{12}$/.test(i.id as string)) bad("invitations");
+  const state = (["open", "used", "expired", "cancelled"] as InviteState[]).includes(i.state as InviteState) ? (i.state as InviteState) : "expired";
+  return { id: i.id as string, clientId: str(i.client_id) ?? "", clientName: str(i.client_name) ?? "", createdBy: str(i.created_by) ?? "", createdAt: str(i.created_at) ?? "", expiresAt: typeof i.expires_at === "number" ? i.expires_at : 0, state };
+}
+
+export function parseInvites(v: unknown): ZohoInvite[] {
+  if (!isObj(v) || !Array.isArray(v.invites)) bad("invitations");
+  return v.invites.map(parseInvite);
+}
+
+/** A new invitation and its link. The link must be an ordinary web address on the platform server. */
+export function parseNewInvite(v: unknown, base: string): { invite: ZohoInvite; url: string } {
+  if (!isObj(v) || !str(v.url)) bad("the invitation");
+  let url: URL;
+  try {
+    url = new URL(v.url as string);
+  } catch {
+    bad("the invitation");
+  }
+  const server = new URL(base);
+  if (url.protocol !== server.protocol || url.host !== server.host || !url.searchParams.get("token")) bad("the invitation");
+  return { invite: parseInvite(v.invite), url: url.toString() };
 }
 
 export type TbStatus = "balanced" | "ambiguous" | "not-balanced" | "empty";
@@ -120,7 +180,6 @@ export interface ZohoTrialBalance {
 }
 
 const STATUSES: TbStatus[] = ["balanced", "ambiguous", "not-balanced", "empty"];
-const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 export function parseTrialBalance(v: unknown): ZohoTrialBalance {
   if (!isObj(v) || v.amounts_in !== "paise" || !STATUSES.includes(v.status as TbStatus) || !Array.isArray(v.rows)) bad("the trial balance");
@@ -149,6 +208,12 @@ export function parseTrialBalance(v: unknown): ZohoTrialBalance {
 
 const ZB = "/integrations/zoho-books";
 
+const json = (body: unknown): RequestInit => ({ headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const orgPath = (orgId: string) => {
+  if (!ORG_ID.test(orgId)) throw new PlatformError("That organisation id is not valid.", "unexpected");
+  return `${ZB}/organizations/${orgId}`;
+};
+
 export const zohoBooks = {
   connectUrl: (base: string) => `${base}${ZB}/connect`,
   health: async (base: string, f?: Fetch) => {
@@ -157,14 +222,29 @@ export const zohoBooks = {
     return true;
   },
   status: async (base: string, f?: Fetch) => parseStatus(await request(base, `${ZB}/status`, {}, f)),
-  organisations: async (base: string, f?: Fetch) => parseOrganisations(await request(base, `${ZB}/organizations`, { timeoutMs: 30000 }, f)),
-  trialBalance: async (base: string, orgId: string, f?: Fetch) => {
-    if (!/^[0-9]{1,30}$/.test(orgId)) throw new PlatformError("That organisation id is not valid.", "unexpected");
-    return parseTrialBalance(await request(base, `${ZB}/organizations/${orgId}/trial-balance`, { timeoutMs: 60000 }, f));
+  organisations: async (base: string, f?: Fetch) => parseOrganisations(await request(base, `${ZB}/organizations`, { timeoutMs: 45000 }, f)),
+  trialBalance: async (base: string, orgId: string, f?: Fetch) => parseTrialBalance(await request(base, `${orgPath(orgId)}/trial-balance`, { timeoutMs: 60000 }, f)),
+  link: async (base: string, orgId: string, client: { id: string; name: string }, f?: Fetch) => {
+    await request(base, `${orgPath(orgId)}/link`, { method: "PUT", ...json({ client_id: client.id, client_name: client.name }), timeoutMs: 30000 }, f);
   },
-  disconnect: async (base: string, f?: Fetch) => {
-    const body = await request(base, `${ZB}/disconnect`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "disconnect" }) }, f);
+  unlink: async (base: string, orgId: string, f?: Fetch) => {
+    await request(base, `${orgPath(orgId)}/link`, { method: "DELETE" }, f);
+  },
+  clientOrganisations: async (base: string, clientId: string, f?: Fetch) => {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(clientId)) throw new PlatformError("That client id is not valid.", "unexpected");
+    return parseClientOrganisations(await request(base, `${ZB}/clients/${clientId}/organizations`, {}, f));
+  },
+  disconnect: async (base: string, loginId: string, f?: Fetch) => {
+    if (!CONN_ID.test(loginId)) throw new PlatformError("That login id is not valid.", "unexpected");
+    const body = await request(base, `${ZB}/connections/${loginId}/disconnect`, { method: "POST", ...json({ confirm: "disconnect" }) }, f);
     if (!isObj(body) || typeof body.disconnected !== "boolean") bad("the disconnection");
-    return { disconnected: body.disconnected, revokedAtZoho: body.revoked_at_zoho === true, detail: str(body.detail) };
+    return { disconnected: body.disconnected, revokedAtZoho: body.revoked_at_zoho === true, linksRemoved: int(body.links_removed) ?? 0, detail: str(body.detail) };
+  },
+  invites: async (base: string, f?: Fetch) => parseInvites(await request(base, `${ZB}/invites`, {}, f)),
+  createInvite: async (base: string, client: { id: string; name: string }, f?: Fetch) =>
+    parseNewInvite(await request(base, `${ZB}/invites`, { method: "POST", ...json({ client_id: client.id, client_name: client.name }) }, f), base),
+  cancelInvite: async (base: string, inviteId: string, f?: Fetch) => {
+    if (!/^[0-9a-f]{12}$/.test(inviteId)) throw new PlatformError("That invitation id is not valid.", "unexpected");
+    await request(base, `${ZB}/invites/${inviteId}/cancel`, { method: "POST" }, f);
   },
 };

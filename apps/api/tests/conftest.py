@@ -51,10 +51,14 @@ def client(make_client):
     return make_client()
 
 
-def connect(client):
-    """Run the sign-in: /connect, then the callback Zoho would send."""
+def connect(client, code="1000.goodcode"):
+    """Run a firm user's sign-in: /connect, then the callback Zoho would send."""
     from urllib.parse import parse_qs, urlsplit
     res = client.get("/integrations/zoho-books/connect")
     state = parse_qs(urlsplit(res.headers["location"]).query)["state"][0]
     return client.get("/integrations/zoho-books/callback", params={
-        "code": "1000.goodcode", "state": state, "location": "in", "accounts-server": "https://accounts.zoho.in"})
+        "code": code, "state": state, "location": "in", "accounts-server": "https://accounts.zoho.in"})
+
+
+def connection_ids(client):
+    return [c["id"] for c in client.get("/integrations/zoho-books/status").json()["connections"]]
