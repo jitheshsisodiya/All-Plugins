@@ -1,5 +1,6 @@
 # Checks every push and pull request, and publishes the prototype to GitHub Pages from main.
 # The prototype holds fictitious sample data only and makes no network calls.
+# The api job tests the platform server against a recorded stand-in for Zoho: no secrets, no real Zoho calls.
 name: Prototype
 
 on:
@@ -41,6 +42,24 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist
+
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e 'apps/api[dev]'
+      - run: pytest -q apps/api
 
   deploy:
     if: github.ref == 'refs/heads/main'
