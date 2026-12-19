@@ -45,11 +45,12 @@ def _api_errors(fn):
         raise HTTPException(500, str(e)) from None
 
 
-def _page(title: str, message: str, status: int = 200) -> HTMLResponse:
+def _page(title: str, message: str, status: int = 200, back: str | None = None) -> HTMLResponse:
+    link = (f"<p><a href='{html.escape(back, quote=True)}'>Return to the firm's site</a>, or close this tab.</p>"
+            if back else "<p>You can close this tab.</p>")
     body = (f"<!doctype html><meta charset=utf-8><title>{html.escape(title)}</title>"
             "<body style='font:15px system-ui;max-width:34rem;margin:4rem auto;padding:0 1rem'>"
-            f"<h1 style='font-size:1.25rem'>{html.escape(title)}</h1><p>{html.escape(message)}</p>"
-            "<p>You can close this tab.</p>")
+            f"<h1 style='font-size:1.25rem'>{html.escape(title)}</h1><p>{html.escape(message)}</p>{link}")
     return HTMLResponse(body, status_code=status, headers={"Cache-Control": "no-store"})
 
 
@@ -86,8 +87,9 @@ def callback(request: Request, svc: ZohoBooksService = Depends(configured), user
     except (oauth.OAuthError, UnknownDataCentre) as e:
         return _page("Zoho Books was not connected", str(e), 400)
     svc.store.save(conn)
-    return _page("Zoho Books connected",
-                 f"Read-only access granted ({conn.data_centre.upper()} data centre). Return to the firm's site.")
+    origin = svc.settings.web_origin
+    return _page("Zoho Books connected", f"Read-only access granted ({conn.data_centre.upper()} data centre).",
+                 back=f"{origin}/#/integrations/zoho-books" if origin else None)
 
 
 @router.get("/organizations")

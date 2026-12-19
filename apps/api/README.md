@@ -13,7 +13,8 @@ For now it holds one thing: a **read-only Zoho Books connection**.
 | Trial balance as at the time of reading | Built from the chart of accounts. Sign convention checked on one real organisation (see below); this server itself has not yet called real Zoho |
 | Disconnect (revokes at Zoho) | Built. Tested against a fake Zoho server only |
 | Staff sign-in, per-client permissions | **Not built.** The server refuses to run unless `FIRMOS_ENV=development`, and should only be run on your own computer, bound to `127.0.0.1` |
-| Hosting | **Not done.** The website on GitHub Pages cannot reach this server |
+| Website screen | Built: Integration Hub → Zoho Books. Point it at `http://localhost:8000` and set `FIRMOS_WEB_ORIGIN` to the site's address (for example `https://jitheshsisodiya.github.io` or `http://localhost:5173`) |
+| Hosting | **Not done.** Until it is, the website reaches only a server on the same computer |
 
 Nothing here writes to a client's books. The scopes asked for are `ZohoBooks.settings.READ` and
 `ZohoBooks.accountants.READ`.

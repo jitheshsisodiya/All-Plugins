@@ -9,6 +9,7 @@ import { AuditFilePage } from "./pages/AuditFile";
 import { GstPage } from "./pages/Gst";
 import { ApprovalsPage } from "./pages/Approvals";
 import { IntegrationsPage } from "./pages/Integrations";
+import { ZohoBooksPage } from "./pages/zoho/ZohoBooksPage";
 import { DesignSystemPage } from "./pages/DesignSystem";
 import { PlannedModulePage } from "./pages/PlannedModule";
 import { NotFoundPage } from "./pages/NotFound";
@@ -26,6 +27,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/gst", component: GstPage }),
   createRoute({ getParentRoute: () => root, path: "/approvals", component: ApprovalsPage }),
   createRoute({ getParentRoute: () => root, path: "/integrations", component: IntegrationsPage }),
+  createRoute({ getParentRoute: () => root, path: "/integrations/zoho-books", component: ZohoBooksPage }),
   createRoute({ getParentRoute: () => root, path: "/design-system", component: DesignSystemPage }),
   createRoute({ getParentRoute: () => root, path: "/m/$module", component: PlannedModulePage }),
 ];

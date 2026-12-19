@@ -11,10 +11,13 @@ import { usePrefs } from "./prefs";
 
 function PrototypeBar() {
   const { slowNetwork, failRequests } = usePrefs();
+  const live = useRouterState({ select: (s) => s.location.pathname.startsWith("/integrations/zoho-books") });
   return (
     <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-1 text-xs text-amber-900">
       <FlaskConical className="size-3.5 shrink-0" aria-hidden />
-      <span className="truncate"><strong className="font-semibold">Prototype.</strong> Every client, person and number here is fictitious sample data, held in your browser only. Nothing is sent anywhere.</span>
+      <span className="truncate"><strong className="font-semibold">Prototype.</strong> {live
+        ? "This page is real: it calls the platform server whose address you give it, and shows what that server reads from Zoho Books. Nothing else here is."
+        : "Every client, person and number here is fictitious sample data, held in your browser only. Nothing is sent anywhere."}</span>
       {(slowNetwork || failRequests) && <span className="ml-auto shrink-0 rounded bg-amber-200/70 px-1.5 font-medium">{[slowNetwork && "Slow network", failRequests && "Failing requests"].filter(Boolean).join(" · ")} on</span>}
     </div>
   );

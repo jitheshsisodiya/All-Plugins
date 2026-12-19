@@ -73,7 +73,7 @@ Every data screen has loading, empty, error and success states. To see them, use
 ## 7.4 What is not real yet
 
 - **Planned modules** open a page that says what the module will do and in which release: Direct Tax & TDS, Accounting, Corporate Law & ROC, MIS, Quality & Risk (Release 3); Billing, Tools Centre, Reports (Release 2 onwards); Documents and People timesheets (Release 1); Advisory and Knowledge Hub (Release 5).
-- **No integration is connected.** Tally data comes from exports uploaded and read in the browser. Zoho Books has a read-only server connector in [`apps/api`](../apps/api/README.md), tested against a recorded stand-in for Zoho only; this site cannot reach it until the server is hosted. SAP, Microsoft 365, the GST portal, banks and WhatsApp are shown as not built.
+- **No integration is connected.** Tally data comes from exports uploaded and read in the browser. Zoho Books has a read-only server connector in [`apps/api`](../apps/api/README.md) and a real screen at Integration Hub → Zoho Books (`#/integrations/zoho-books`): give it the server's address and it shows the connection, the organisations and a trial balance read from Zoho. It is the one page that is not sample data, and the banner says so there. The server is not hosted, so this works only with a server running on the same computer (`http://localhost:8000`, with `FIRMOS_WEB_ORIGIN` set to the site's address); on github.io the browser may ask to allow access to the local network. SAP, Microsoft 365, the GST portal, banks and WhatsApp are shown as not built.
 - **The AI answer is scripted.** The masking, leak scan and re-identification run for real in the browser; the model's reply is a canned answer streamed back. No AI provider is called.
 - **No sign-in or permissions on a server.** The role switcher only changes what the screen shows, to preview each role. Real permissions are enforced on the server and in the database in Phase 5 (policy layer plus row-level security, see [Architecture](03-architecture.md#32-recommended-technology-stack)).
 - Only one audit file (Sharma Textiles statutory audit) has working papers. Other engagements show an empty state.
@@ -124,7 +124,8 @@ The masking code (`apps/web/src/lib/masking.ts`) is covered by tests, including 
 
 ## 7.8 Checks run on this version
 
-- Type checks pass. 61 unit tests pass (11 in the UI package, 50 in the app). The platform server in `apps/api` has 46 more (Python, run by the same CI workflow).
+- Type checks pass. 76 unit tests pass (11 in the UI package, 65 in the app, 15 of them for the platform-server client that checks every answer before the Zoho screen uses it). The platform server in `apps/api` has 48 more (Python, run by the same CI workflow).
+- The Zoho Books screen was driven end to end in a browser against the platform server running with the stand-in for Zoho (19 December 2026): wrong and unreachable addresses, connect (the sign-in tab was simulated, as Zoho is not reachable from the build machine), organisations, trial balance, balances hidden for the Super Administrator role, and disconnect with confirmation.
 - Browser run-throughs of 11 key flows pass with no console errors: search, completing a task with undo, the masking demo, a prohibited client blocked, reviewing a working paper, sign-off blocked until gates pass, GST filing needing a valid ARN, approval with undo, client creation validating PAN, article role hiding fees, and error states with failing requests. Also checked on a phone-sized screen.
 
 ## 7.9 Next

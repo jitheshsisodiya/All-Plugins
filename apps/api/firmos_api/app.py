@@ -45,8 +45,19 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
     app.state.settings = settings
     app.state.zoho_books = ZohoBooksService(settings, transport, clock)
     if settings.web_origin:
-        app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin], allow_credentials=True,
+        # The website sends no cookies; it is allowed by its exact origin only.
+        app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin], allow_credentials=False,
                            allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+
+        @app.middleware("http")
+        async def private_network_access(request, call_next):
+            # A public website (https://…github.io) calling a server on this computer: Chrome asks the
+            # server to opt in with this header on the preflight. Only for the configured origin.
+            response = await call_next(request)
+            if (request.method == "OPTIONS" and request.headers.get("origin") == settings.web_origin
+                    and request.headers.get("access-control-request-private-network") == "true"):
+                response.headers["Access-Control-Allow-Private-Network"] = "true"
+            return response
     app.include_router(zoho_books.router)
 
     @app.get("/health")

@@ -14,11 +14,13 @@ export interface Prefs {
   /** Prototype controls: show loading and error states on demand. */
   slowNetwork: boolean;
   failRequests: boolean;
+  /** Address of the platform server (apps/api). Empty until someone sets it; a hosted build sets it at build time. */
+  serverUrl: string;
 }
 
 const KEY = "firmos.prefs.v1";
-const defaults: Prefs = { role: "partner", numberStyle: "indian", density: "comfortable", fy: "2026-27", sidebarCollapsed: false, assistantOpen: false, commandOpen: false, slowNetwork: false, failRequests: false };
-const persisted: (keyof Prefs)[] = ["role", "numberStyle", "density", "fy", "sidebarCollapsed"];
+const defaults: Prefs = { role: "partner", numberStyle: "indian", density: "comfortable", fy: "2026-27", sidebarCollapsed: false, assistantOpen: false, commandOpen: false, slowNetwork: false, failRequests: false, serverUrl: import.meta.env.VITE_FIRMOS_API_URL ?? "" };
+const persisted: (keyof Prefs)[] = ["role", "numberStyle", "density", "fy", "sidebarCollapsed", "serverUrl"];
 
 let state: Prefs = (() => {
   try {

@@ -1,5 +1,5 @@
 # Checks every push and pull request, and publishes the prototype to GitHub Pages from main.
-# The prototype holds fictitious sample data only and makes no network calls.
+# The prototype holds fictitious sample data; its only network calls are from the Zoho Books screen, to a platform server the user names.
 # The api job tests the platform server against a recorded stand-in for Zoho: no secrets, no real Zoho calls.
 name: Prototype
 
