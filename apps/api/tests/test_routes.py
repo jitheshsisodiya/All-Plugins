@@ -140,3 +140,23 @@ def test_access_log_drops_query_strings():
                        ("127.0.0.1:1", "GET", "/integrations/zoho-books/callback?code=1000.secret&state=x", "1.1", 200), None)
     DropQueryStrings().filter(rec)
     assert "secret" not in rec.getMessage() and "/integrations/zoho-books/callback" in rec.getMessage()
+
+
+def test_website_origin_is_allowed_and_others_are_not(make_client):
+    c = make_client(FIRMOS_WEB_ORIGIN="https://firm.example")
+    pre = {"Origin": "https://firm.example", "Access-Control-Request-Method": "POST",
+           "Access-Control-Request-Headers": "content-type", "Access-Control-Request-Private-Network": "true"}
+    res = c.options(f"{BASE}/disconnect", headers=pre)
+    assert res.headers["access-control-allow-origin"] == "https://firm.example"
+    assert res.headers["access-control-allow-private-network"] == "true"
+    assert "access-control-allow-credentials" not in res.headers
+    evil = c.options(f"{BASE}/disconnect", headers={**pre, "Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in evil.headers
+    assert "access-control-allow-private-network" not in evil.headers
+    assert "access-control-allow-origin" not in c.get(f"{BASE}/status", headers={"Origin": "https://evil.example"}).headers
+
+
+def test_connected_page_links_back_to_the_website(make_client):
+    c = make_client(FIRMOS_WEB_ORIGIN="https://firm.example")
+    res = connect(c)
+    assert "https://firm.example/#/integrations/zoho-books" in res.text

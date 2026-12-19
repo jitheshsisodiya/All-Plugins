@@ -76,7 +76,7 @@ export function IntegrationsPage() {
                     <div className="flex shrink-0 items-center gap-3 pl-11 md:pl-0">
                       <span className="text-xs text-slate-500">{c.release}</span>
                       <ConnectorBadge status={c.status} />
-                      <Button size="sm" onClick={() => setTesting(c)}>Test</Button>
+                      {c.id === "zoho-books" ? <Button size="sm" variant="primary" onClick={() => navigate({ to: "/integrations/zoho-books" })}>Open</Button> : <Button size="sm" onClick={() => setTesting(c)}>Test</Button>}
                     </div>
                   </li>
                 );
