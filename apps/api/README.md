@@ -10,7 +10,7 @@ For now it holds one thing: a **read-only Zoho Books connection**.
 | Sign-in to Zoho (OAuth 2.0 code flow, read-only scopes) | Built. Tested against a fake Zoho server only |
 | Token storage | Encrypted at rest (Fernet), file readable only by its owner |
 | List organisations | Built. Tested against a fake Zoho server only |
-| Trial balance as at the time of reading | Built from the chart of accounts. Sign convention **not confirmed** on a real organisation (see below) |
+| Trial balance as at the time of reading | Built from the chart of accounts. Sign convention checked on one real organisation (see below); this server itself has not yet called real Zoho |
 | Disconnect (revokes at Zoho) | Built. Tested against a fake Zoho server only |
 | Staff sign-in, per-client permissions | **Not built.** The server refuses to run unless `FIRMOS_ENV=development`, and should only be run on your own computer, bound to `127.0.0.1` |
 | Hosting | **Not done.** The website on GitHub Pages cannot reach this server |
@@ -29,6 +29,12 @@ From Zoho's Books v3 OpenAPI spec (downloaded from zoho.com, 46 files):
   sub-accounts. The builder tries each reading (positive on the natural side or positive = debit;
   parents included or left out) and keeps one only if it balances. Anything else is reported as
   `not-balanced` or `ambiguous`, never silently "fixed".
+- **Checked on 19 December 2026** on one live Zoho Books (India) organisation, read-only through the
+  Zoho Books connector linked to the user's Claude account (no figures were saved): 106 accounts,
+  31 with a balance, and the trial balance balanced to the paisa only with **positive = the account's
+  natural side**. Parent accounts showed a zero balance while their sub-accounts carried the amounts,
+  so parents do **not** roll up their sub-accounts. Some asset and liability accounts were negative,
+  which the builder moves to the other column. The check stays in the code: one organisation is not proof.
 - Every Books call needs `organization_id`; one Zoho login can see several organisations.
 - The spec's security scheme shows the implicit flow. This server uses Zoho's code flow for
   server-based clients instead, so the token never reaches a browser and can be refreshed.

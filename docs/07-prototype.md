@@ -124,7 +124,7 @@ The masking code (`apps/web/src/lib/masking.ts`) is covered by tests, including 
 
 ## 7.8 Checks run on this version
 
-- Type checks pass. 61 unit tests pass (11 in the UI package, 50 in the app). The platform server in `apps/api` has 45 more (Python, run by the same CI workflow).
+- Type checks pass. 61 unit tests pass (11 in the UI package, 50 in the app). The platform server in `apps/api` has 46 more (Python, run by the same CI workflow).
 - Browser run-throughs of 11 key flows pass with no console errors: search, completing a task with undo, the masking demo, a prohibited client blocked, reviewing a working paper, sign-off blocked until gates pass, GST filing needing a valid ARN, approval with undo, client creation validating PAN, article role hiding fees, and error states with failing requests. Also checked on a phone-sized screen.
 
 ## 7.9 Next

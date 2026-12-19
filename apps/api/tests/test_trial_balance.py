@@ -74,3 +74,22 @@ def test_unreadable_balance_is_listed():
 def test_empty_chart():
     assert build([]).status == "empty"
     assert build([account("1", "Cash", "cash", 0)]).status == "empty"
+
+
+def test_shape_seen_on_a_live_organisation():
+    """Fictitious numbers in the shape a real Zoho Books (India) organisation showed on 19 Dec 2026:
+    balances on the natural side, some debit-side accounts negative, parents at zero while their
+    sub-accounts carry the balances (no roll-up)."""
+    accounts = [
+        account("p1", "Duties and Taxes", "other_current_liability", 0, parent=True),
+        account("c1", "Output CGST", "other_current_liability", 9000, parent_account_id="p1"),
+        account("c2", "Output SGST", "other_current_liability", 9000, parent_account_id="p1"),
+        account("a1", "Advance Tax", "other_current_asset", -2500),
+        account("a2", "Stock", "stock", 40000),
+        account("a3", "Cash", "cash", 30500),
+        account("e1", "Capital", "equity", 50000),
+    ]
+    tb = build(accounts)
+    assert tb.status == "balanced" and tb.sign == NATURAL_SIDE and tb.parents == "included"
+    adv = next(r for r in tb.rows if r.account_id == "a1")
+    assert (adv.debit, adv.credit) == (0, 250000)
