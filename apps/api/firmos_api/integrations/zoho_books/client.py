@@ -9,7 +9,7 @@ import httpx
 
 from . import oauth
 from .dc import by_code
-from .tokens import Connection, TokenStore
+from .tokens import Connection, ZohoStore
 
 REFRESH_MARGIN_SECONDS = 60
 PER_PAGE = 200
@@ -35,17 +35,21 @@ class RateLimited(ZohoApiError):
 
 
 class Session:
-    """Keeps one valid access token for the stored connection, refreshing it when needed."""
+    """Keeps one valid access token for one stored Zoho login, refreshing it when needed."""
 
-    def __init__(self, http: httpx.Client, store: TokenStore, cfg: oauth.ClientConfig,
+    _locks: dict[str, threading.Lock] = {}
+    _locks_guard = threading.Lock()
+
+    def __init__(self, http: httpx.Client, store: ZohoStore, cfg: oauth.ClientConfig, connection_id: str,
                  clock: Callable[[], float] = time.time):
-        self.http, self.store, self.cfg, self.clock = http, store, cfg, clock
-        self._lock = threading.Lock()
+        self.http, self.store, self.cfg, self.clock, self.connection_id = http, store, cfg, clock, connection_id
+        with Session._locks_guard:
+            self._lock = Session._locks.setdefault(connection_id, threading.Lock())
 
     def connection(self) -> Connection:
-        conn = self.store.load()
+        conn = self.store.connection(self.connection_id)
         if conn is None:
-            raise NotConnected("Zoho Books is not connected.")
+            raise NotConnected("That Zoho login is no longer connected.")
         return conn
 
     def access_token(self, force_refresh: bool = False) -> tuple[str, str]:
@@ -53,7 +57,10 @@ class Session:
             conn = self.connection()
             if force_refresh or conn.access_expires_at - REFRESH_MARGIN_SECONDS <= self.clock():
                 conn = oauth.refresh(self.http, self.cfg, by_code(conn.data_centre), conn, self.clock)
-                self.store.save(conn)
+                with self.store.change() as doc:
+                    if conn.id in doc.connections:
+                        doc.connections[conn.id].access_token = conn.access_token
+                        doc.connections[conn.id].access_expires_at = conn.access_expires_at
             return conn.access_token, by_code(conn.data_centre).api_base
 
 

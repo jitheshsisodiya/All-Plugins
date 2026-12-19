@@ -1,7 +1,9 @@
 import pytest
 from cryptography.fernet import Fernet
 
-from firmos_api.integrations.zoho_books.tokens import Connection, StoreUnreadable, TokenStore
+import json
+
+from firmos_api.integrations.zoho_books.tokens import Connection, StoreUnreadable, ZohoStore
 from firmos_api.settings import load_settings
 
 
@@ -12,18 +14,33 @@ def conn():
 def test_store_is_encrypted_and_private(tmp_path):
     key = Fernet.generate_key().decode()
     path = tmp_path / "d" / "zoho.bin"
-    TokenStore(path, key).save(conn())
+    c = conn()
+    ZohoStore(path, key).save_connection(c)
     raw = path.read_bytes()
     assert b"secret-refresh" not in raw and b"secret-access" not in raw
     assert path.stat().st_mode & 0o077 == 0
-    assert TokenStore(path, key).load().refresh_token == "1000.secret-refresh"
+    assert ZohoStore(path, key).connection(c.id).refresh_token == "1000.secret-refresh"
 
 
 def test_wrong_key_is_a_clear_error(tmp_path):
     path = tmp_path / "zoho.bin"
-    TokenStore(path, Fernet.generate_key().decode()).save(conn())
+    ZohoStore(path, Fernet.generate_key().decode()).save_connection(conn())
     with pytest.raises(StoreUnreadable):
-        TokenStore(path, Fernet.generate_key().decode()).load()
+        ZohoStore(path, Fernet.generate_key().decode()).read()
+
+
+def test_single_connection_file_from_before_is_carried_over(tmp_path):
+    key = Fernet.generate_key().decode()
+    legacy = tmp_path / "zoho-books-connection.bin"
+    old = {"data_centre": "in", "refresh_token": "r", "access_token": "a", "access_expires_at": 1.0,
+           "scope": "s", "connected_by": "Dev", "connected_at": "2026-12-19T00:00:00+00:00"}
+    legacy.write_bytes(Fernet(key.encode()).encrypt(json.dumps(old).encode()))
+    store = ZohoStore(tmp_path / "zoho-books.bin", key, legacy=legacy)
+    conns = list(store.read().connections.values())
+    assert len(conns) == 1 and conns[0].refresh_token == "r"
+    with store.change():
+        pass
+    assert not legacy.exists() and (tmp_path / "zoho-books.bin").exists()
 
 
 def test_repr_hides_tokens():

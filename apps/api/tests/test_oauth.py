@@ -28,7 +28,7 @@ def test_state_is_single_use_bound_to_user_and_expires():
     with pytest.raises(oauth.OAuthError, match="someone else"):
         store.consume(s, "u2")
     s = store.issue("u1")
-    store.consume(s, "u1")
+    assert store.consume(s, "u1").owner == "u1"
     with pytest.raises(oauth.OAuthError, match="already used"):
         store.consume(s, "u1")
     s = store.issue("u1")
@@ -37,6 +37,12 @@ def test_state_is_single_use_bound_to_user_and_expires():
         store.consume(s, "u1")
     with pytest.raises(oauth.OAuthError):
         store.consume(None, "u1")
+
+
+def test_invitation_state_carries_the_invitation():
+    store = oauth.StateStore(lambda: 1000.0)
+    s = store.issue("invite", "abc123")
+    assert store.consume(s, None).invite_id == "abc123"
 
 
 @pytest.mark.parametrize("server", [

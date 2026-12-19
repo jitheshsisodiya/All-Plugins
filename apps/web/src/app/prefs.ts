@@ -53,4 +53,7 @@ export const can = {
   signOff: (r: Role) => r === "partner",
   admin: (r: Role) => r === "admin",
   clientData: (r: Role) => r !== "admin", // super admin has no default access to client data
+  /** Zoho Books: anyone can connect a Zoho login; partners and managers link organisations to clients and invite clients. */
+  zohoLink: (r: Role) => r === "partner" || r === "manager",
+  zohoDisconnect: (r: Role) => r === "partner" || r === "admin",
 };

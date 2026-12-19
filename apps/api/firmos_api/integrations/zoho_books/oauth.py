@@ -33,32 +33,41 @@ class ClientConfig:
     redirect_uri: str
 
 
+@dataclass(frozen=True)
+class StateRecord:
+    owner: str            # the firm user who started it, or "invite"
+    invite_id: str | None  # set when a client started it from an invitation
+    expires: float
+
+
 class StateStore:
-    """Single-use, expiring state values, each bound to the user who started the connection."""
+    """Single-use, expiring state values. Each is bound to the firm user who started the sign-in,
+    or to the invitation a client used."""
 
     def __init__(self, clock: Callable[[], float] = time.time):
         self._clock = clock
-        self._items: dict[str, tuple[str, float]] = {}
+        self._items: dict[str, StateRecord] = {}
         self._lock = threading.Lock()
 
-    def issue(self, user_id: str) -> str:
+    def issue(self, owner: str, invite_id: str | None = None) -> str:
         state = secrets.token_urlsafe(32)
         with self._lock:
             now = self._clock()
-            self._items = {k: v for k, v in self._items.items() if v[1] > now}
-            self._items[state] = (user_id, now + STATE_TTL_SECONDS)
+            self._items = {k: v for k, v in self._items.items() if v.expires > now}
+            self._items[state] = StateRecord(owner, invite_id, now + STATE_TTL_SECONDS)
         return state
 
-    def consume(self, state: str | None, user_id: str) -> None:
+    def consume(self, state: str | None, user_id: str | None = None) -> StateRecord:
+        """Use a state once. For a firm user's sign-in, user_id must be the user who started it."""
         with self._lock:
             item = self._items.pop(state or "", None)
         if item is None:
             raise OAuthError("This sign-in link is not recognised or was already used. Start again.")
-        owner, expires = item
-        if expires <= self._clock():
+        if item.expires <= self._clock():
             raise OAuthError("This sign-in link has expired. Start again.")
-        if owner != user_id:
+        if item.invite_id is None and item.owner != user_id:
             raise OAuthError("This sign-in was started by someone else. Start again.")
+        return item
 
 
 def authorize_url(dc: DataCentre, cfg: ClientConfig, state: str) -> str:

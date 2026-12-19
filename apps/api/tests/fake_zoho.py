@@ -15,12 +15,16 @@ REFRESH = "1000.refresh-token-value"
 
 
 class FakeZoho:
+    """Each sign-in code stands for one Zoho login, which sees its own organisations."""
+
     def __init__(self, accounts=None, organizations=None, per_page_override=None):
         self.accounts = accounts or []
         self.organizations = organizations or [
             {"organization_id": "60001234567", "name": "Fictitious Traders Pvt Ltd", "is_default_org": True,
              "currency_code": "INR", "fiscal_year_start_month": "april"}]
-        self.valid_access = set()
+        # code -> (refresh token, organisations list); the first login shares self.organizations
+        self.logins = {GOOD_CODE: (REFRESH, self.organizations)}
+        self.access: dict[str, str] = {}  # access token -> refresh token of its login
         self.issued = 0
         self.requests: list[httpx.Request] = []
         self.fail_next_with: tuple[int, dict, dict] | None = None
@@ -28,10 +32,20 @@ class FakeZoho:
         self.revoked = []
         self.page_size = per_page_override
 
-    def _token(self):
+    @property
+    def valid_access(self):
+        return self.access
+
+    def add_login(self, code, organizations):
+        self.logins[code] = (f"{code}-refresh", organizations)
+
+    def _orgs_for(self, refresh):
+        return next(orgs for r, orgs in self.logins.values() if r == refresh)
+
+    def _token(self, refresh):
         self.issued += 1
         tok = f"1000.access-{self.issued}"
-        self.valid_access.add(tok)
+        self.access[tok] = refresh
         return tok
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -43,18 +57,20 @@ class FakeZoho:
                 if form.get("client_id") != CLIENT_ID or form.get("client_secret") != CLIENT_SECRET:
                     return httpx.Response(200, json={"error": "invalid_client"})
                 if form.get("grant_type") == "authorization_code":
-                    if form.get("code") != GOOD_CODE or form.get("redirect_uri") != REDIRECT:
+                    login = self.logins.get(form.get("code"))
+                    if not login or form.get("redirect_uri") != REDIRECT:
                         return httpx.Response(200, json={"error": "invalid_code"})
                     return httpx.Response(200, json={
-                        "access_token": self._token(), "refresh_token": REFRESH, "scope":
+                        "access_token": self._token(login[0]), "refresh_token": login[0], "scope":
                         "ZohoBooks.settings.READ ZohoBooks.accountants.READ",
                         "api_domain": f"https://www.zohoapis.{host.split('accounts.zoho.')[-1]}",
                         "token_type": "Bearer", "expires_in": 3600})
                 if form.get("grant_type") == "refresh_token":
-                    if form.get("refresh_token") != REFRESH or REFRESH in self.revoked:
+                    refresh = form.get("refresh_token")
+                    if refresh not in [r for r, _ in self.logins.values()] or refresh in self.revoked:
                         return httpx.Response(200, json={"error": "invalid_code"})
                     return httpx.Response(200, json={
-                        "access_token": self._token(), "api_domain": "https://www.zohoapis.in",
+                        "access_token": self._token(refresh), "api_domain": "https://www.zohoapis.in",
                         "token_type": "Bearer", "expires_in": 3600})
             if path == "/oauth/v2/token/revoke":
                 self.revoked.append(form.get("token"))
@@ -63,16 +79,17 @@ class FakeZoho:
 
         auth = request.headers.get("Authorization", "")
         token = auth.removeprefix("Zoho-oauthtoken ")
-        if self.reject_all_access or not auth.startswith("Zoho-oauthtoken ") or token not in self.valid_access:
+        if self.reject_all_access or not auth.startswith("Zoho-oauthtoken ") or token not in self.access:
             return httpx.Response(401, json={"code": 57, "message": "You are not authorized to perform this operation"})
         if self.fail_next_with:
             status, body, headers = self.fail_next_with
             self.fail_next_with = None
             return httpx.Response(status, json=body, headers=headers)
+        orgs = self._orgs_for(self.access[token])
         if path == "/books/v3/organizations":
-            return httpx.Response(200, json={"code": 0, "message": "success", "organizations": self.organizations})
+            return httpx.Response(200, json={"code": 0, "message": "success", "organizations": orgs})
         if path == "/books/v3/chartofaccounts":
-            if request.url.params.get("organization_id") != "60001234567":
+            if request.url.params.get("organization_id") not in [o["organization_id"] for o in orgs]:
                 return httpx.Response(400, json={"code": 6041, "message": "This user is not associated with the CompanyID/CompanyName:."})
             page = int(request.url.params.get("page", "1"))
             size = self.page_size or int(request.url.params.get("per_page", "200"))

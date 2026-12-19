@@ -20,6 +20,7 @@ class Settings:
     token_key: str | None  # Fernet key that encrypts stored Zoho tokens
     data_dir: Path
     web_origin: str | None  # the website allowed to call this server from a browser
+    firm_name: str  # shown to clients on the invitation page
 
     @property
     def zoho_configured(self) -> bool:
@@ -57,4 +58,5 @@ def load_settings(environ: dict[str, str] | None = None, dotenv: Path | None = N
         token_key=get("FIRMOS_TOKEN_KEY"),
         data_dir=Path(get("FIRMOS_DATA_DIR") or Path.home() / ".firmos-api"),
         web_origin=get("FIRMOS_WEB_ORIGIN"),
+        firm_name=(get("FIRMOS_FIRM_NAME") or "Your accountants")[:120],
     )
